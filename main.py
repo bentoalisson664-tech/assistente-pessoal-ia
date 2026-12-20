@@ -1,39 +1,24 @@
-# ASSISTENTE PESSOAL IA
-
-class Assistente:
-
-    def __init__(self):
-        self.nome = "Meu Assistente"
-        self.usuario = "Alisson"
-
-    def conversar(self, mensagem):
-        mensagem = mensagem.lower()
-
-        if "olá" in mensagem or "oi" in mensagem:
-            return "E aí, Alisson! Como estamos hoje? 😎"
-
-        elif "seu nome" in mensagem:
-            return f"Sou o {self.nome}!"
-
-        elif "quem sou eu" in mensagem:
-            return "Você é o Alisson, meu parceiro!"
-
-        elif "sair" in mensagem:
-            return "Até mais, parceiro!"
-
-        else:
-            return "Ainda estou aprendendo. Me ensine!"
-
-assistente = Assistente()
+from memory import adicionar_memoria, consultar_memoria
 
 print("🤖 Assistente pessoal iniciado!")
+print("Digite 'sair' para encerrar.")
+print("Digite 'lembrar:' para guardar uma informação.")
+print("Digite 'memoria' para consultar.")
 
 while True:
     mensagem = input("Você: ")
 
-    resposta = assistente.conversar(mensagem)
-
-    print("Assistente:", resposta)
-
     if mensagem.lower() == "sair":
+        print("Até mais, parceiro! 😎")
         break
+
+    elif mensagem.lower().startswith("lembrar:"):
+        informacao = mensagem[8:].strip()
+        adicionar_memoria(informacao)
+        print("Assistente: Informação guardada!")
+
+    elif mensagem.lower() == "memoria":
+        print("Assistente:", consultar_memoria())
+
+    else:
+        print("Assistente: Estou aprendendo, Alisson!")
