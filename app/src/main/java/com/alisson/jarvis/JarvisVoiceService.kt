@@ -184,9 +184,18 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 pendingDelete = true
                 speak("Isso apagará suas anotações. Diga confirmar ou cancelar.")
             }
-            normalized.contains("abrir youtube") -> openApp("com.google.android.youtube", "YouTube")
-            normalized.contains("abrir chrome") || normalized.contains("abrir navegador") -> openApp("com.android.chrome", "Chrome")
-            normalized.contains("abrir whatsapp") -> openApp("com.whatsapp", "WhatsApp")
+            normalized.contains("voltar") -> performPhoneAction(JarvisAccessibilityService.ACTION_BACK, "Voltando.")
+            normalized.contains("ir para o início") || normalized == "tela inicial" || normalized == "início" ->
+                performPhoneAction(JarvisAccessibilityService.ACTION_HOME, "Indo para a tela inicial.")
+            normalized.contains("abrir notificações") || normalized == "notificações" ->
+                performPhoneAction(JarvisAccessibilityService.ACTION_NOTIFICATIONS, "Abrindo as notificações.")
+            normalized.contains("abrir aplicativos recentes") || normalized == "apps recentes" ->
+                performPhoneAction(JarvisAccessibilityService.ACTION_RECENTS, "Mostrando os aplicativos recentes.")
+            normalized.contains("abrir wi-fi") || normalized.contains("configurar wi-fi") ->
+                openSettingsPanel("android.settings.panel.action.WIFI", "Abrindo os controles de Wi-Fi.")
+            normalized.contains("abrir bluetooth") || normalized.contains("configurar bluetooth") ->
+                openSettingsPanel("android.settings.panel.action.BLUETOOTH", "Abrindo os controles de Bluetooth.")
+            normalized.startsWith("abrir ") -> openAppByName(command.removePrefix("abrir").trim())
             normalized.contains("abrir configurações") -> {
                 speak("Abrindo as configurações.")
                 val open = Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -197,8 +206,41 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 handler.postDelayed({ stopSelf() }, 1300L)
             }
             normalized.contains("olá") || normalized.contains("oi") || normalized.contains("bom dia") -> speak("Olá. Estou à sua disposição.")
-            else -> speak("Ouvi: $command. Ainda não tenho uma ação configurada para isso.")
+            else -> speak("Entendi: $command. Para tarefas complexas, preciso conectar um mecanismo de inteligência artificial.")
         }
+    }
+
+    private fun performPhoneAction(action: String, response: String) {
+        if (JarvisAccessibilityService.perform(action)) speak(response)
+        else speak("Preciso que você habilite o serviço de acessibilidade do JARVIS nas configurações.")
+    }
+
+    private fun openSettingsPanel(action: String, response: String) {
+        try {
+            startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            speak(response)
+        } catch (_: Exception) {
+            speak("Este Android não disponibilizou esse painel. Vou abrir as configurações.")
+            try { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+        }
+    }
+
+    private fun openAppByName(query: String) {
+        val apps = packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+        )
+        val target = query.lowercase(PT_BR).trim()
+        val match = apps.firstOrNull {
+            it.loadLabel(packageManager).toString().lowercase(PT_BR) == target
+        } ?: apps.firstOrNull {
+            it.loadLabel(packageManager).toString().lowercase(PT_BR).contains(target)
+        }
+        if (match == null) { speak("Não encontrei um aplicativo chamado $query."); return }
+        val launch = packageManager.getLaunchIntentForPackage(match.activityInfo.packageName)
+        if (launch == null) { speak("Não consegui abrir $query."); return }
+        speak("Abrindo " + match.loadLabel(packageManager) + ".")
+        try { launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(launch) }
+        catch (_: Exception) { speak("O Android bloqueou a abertura desse aplicativo.") }
     }
 
     private fun openApp(packageName: String, label: String) {
