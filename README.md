@@ -33,3 +33,13 @@ Na tela inicial, toque em **ABRIR CONVERSA POR TEXTO COM JARVIS** para conversar
 ## Novos comandos de voz offline
 
 Com a escuta de voz ativa, também é possível dizer: “Jarvis, que dia é hoje”, “Jarvis, quanto tem de bateria”, “Jarvis, qual é meu celular”, “Jarvis, aumentar volume”, “Jarvis, diminuir volume”, “Jarvis, silenciar” e “Jarvis, reativar som”. Os comandos de volume atuam no áudio de mídia e exibem o controle do Android. A disponibilidade depende das permissões e políticas do aparelho.
+
+## Melhorias de segurança e confiabilidade
+
+- O comando **“Jarvis, ajuda”** apresenta as funções disponíveis mesmo sem internet.
+- As anotações por voz são limitadas a 500 caracteres cada e o aplicativo mantém as 100 mais recentes.
+- A leitura de tela evita incluir o conteúdo digitado em campos editáveis e campos de senha.
+- O comando de toque tenta localizar o elemento e seus contêineres clicáveis próximos, reduzindo falhas em botões cujo texto fica dentro de outro elemento.
+- O tratamento das respostas dos provedores aceita múltiplos blocos de texto e lida com respostas de erro sem corpo HTTP.
+
+Essas melhorias não removem as permissões do Android nem permitem controlar telas protegidas. A automação depende do serviço de acessibilidade ativado pelo usuário.
