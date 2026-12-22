@@ -101,8 +101,8 @@ object GeminiBrain {
             connection.readTimeout = 45000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            val parts = JSONArray().put(JSONObject().put("text", system + "\n\nUsuário: " + prompt))
-            val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", parts)))
+            val requestParts = JSONArray().put(JSONObject().put("text", system + "\n\nUsuário: " + prompt))
+            val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", requestParts)))
                 .put("generationConfig", JSONObject().put("temperature", 0.7).put("maxOutputTokens", 900))
             connection.outputStream.use { it.write(body.toString().toByteArray(StandardCharsets.UTF_8)) }
             val code = connection.responseCode
