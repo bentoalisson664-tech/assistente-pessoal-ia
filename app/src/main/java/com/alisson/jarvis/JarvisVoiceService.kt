@@ -285,6 +285,26 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                     speak("Abrindo o site.")
                 } catch (_: Exception) { speak("Não consegui abrir esse endereço.") }
             }
+            normalized.startsWith("criar temporizador ") || normalized.startsWith("definir temporizador ") ||
+                normalized.startsWith("temporizador de ") -> {
+                val match = Regex("(\\d+)\\s*(segundos?|minutos?|horas?)", RegexOption.IGNORE_CASE).find(command)
+                if (match == null) speak("Diga a duração, por exemplo: temporizador de 10 minutos.")
+                else try {
+                    val amount = match.groupValues[1].toInt().coerceAtLeast(1)
+                    val unit = match.groupValues[2].lowercase(PT_BR)
+                    val seconds = when {
+                        unit.startsWith("hora") -> amount * 3600
+                        unit.startsWith("minuto") -> amount * 60
+                        else -> amount
+                    }.coerceAtMost(86400)
+                    startActivity(Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
+                        .putExtra(android.provider.AlarmClock.EXTRA_LENGTH, seconds)
+                        .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "Temporizador do JARVIS")
+                        .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    speak("Abrindo o relógio para configurar o temporizador.")
+                } catch (_: Exception) { speak("Não consegui abrir o temporizador.") }
+            }
             normalized.startsWith("definir alarme ") || normalized.startsWith("criar alarme ") -> {
                 val timeText = command.substringAfter(' ').trim()
                 val match = Regex("(\\d{1,2})[:h](\\d{2})", RegexOption.IGNORE_CASE).find(timeText)
