@@ -253,6 +253,53 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 val open = Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 try { startActivity(open) } catch (_: Exception) { speak("Não consegui abrir as configurações.") }
             }
+            normalized.startsWith("pesquisar ") || normalized.startsWith("pesquise ") -> {
+                val query = command.substringAfter(' ').trim()
+                if (query.isBlank()) speak("O que você quer pesquisar?")
+                else try {
+                    val search = Intent(Intent.ACTION_WEB_SEARCH)
+                        .putExtra(android.app.SearchManager.QUERY, query)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(search)
+                    speak("Pesquisando na internet.")
+                } catch (_: Exception) { speak("Não consegui abrir a pesquisa neste aparelho.") }
+            }
+            normalized.startsWith("ligar para ") || normalized.startsWith("telefonar para ") -> {
+                val number = command.substringAfter(" para ").trim()
+                if (number.isBlank()) speak("Diga o número para o qual deseja ligar.")
+                else try {
+                    startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode(number)))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    speak("Abrindo o discador. Confirme a ligação no celular.")
+                } catch (_: Exception) { speak("Não consegui abrir o discador.") }
+            }
+            normalized.startsWith("abrir site ") || normalized.startsWith("acesse ") -> {
+                val address = command.substringAfter(' ').trim().let {
+                    if (normalized.startsWith("abrir site ")) command.substringAfter("site ").trim() else it
+                }
+                if (address.isBlank()) speak("Qual site você quer abrir?")
+                else try {
+                    val url = if (address.startsWith("http://") || address.startsWith("https://")) address else "https://$address"
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    speak("Abrindo o site.")
+                } catch (_: Exception) { speak("Não consegui abrir esse endereço.") }
+            }
+            normalized.startsWith("definir alarme ") || normalized.startsWith("criar alarme ") -> {
+                val timeText = command.substringAfter(' ').trim()
+                val match = Regex("(?:às?\\\\s*)?(\\\\d{1,2})[:h](\\\\d{2})", RegexOption.IGNORE_CASE).find(timeText)
+                if (match == null) speak("Diga o horário, por exemplo: Jarvis, definir alarme para 7 horas e 30.")
+                else try {
+                    val hour = match.groupValues[1].toInt().coerceIn(0, 23)
+                    val minute = match.groupValues[2].toInt().coerceIn(0, 59)
+                    startActivity(Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                        .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
+                        .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
+                        .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "Alarme criado pelo JARVIS")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    speak("Abrindo o relógio para configurar o alarme.")
+                } catch (_: Exception) { speak("Não consegui abrir o relógio.") }
+            }
             normalized.startsWith("abrir ") -> openAppByName(command.removePrefix("abrir").trim())
             normalized.contains("parar de ouvir") || normalized.contains("desligar jarvis") -> {
                 speak("Entrando em modo de espera.")
