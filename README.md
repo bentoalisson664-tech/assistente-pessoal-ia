@@ -25,3 +25,7 @@ A resposta usa o mecanismo Text-to-Speech instalado no Android, configurado para
 ## Compilação
 
 O GitHub Actions compila o projeto Android e publica o artefato `jarvis-infinix-debug` quando o APK é gerado.
+
+## Conversa por texto
+
+Na tela inicial, toque em **ABRIR CONVERSA POR TEXTO COM JARVIS** para conversar sem ativar o microfone. A tela reutiliza a cadeia de provedores configurados, as chaves protegidas pelo Android Keystore, o modelo LiteRT-LM instalado (quando disponível), as respostas locais e o histórico recente de conversa. Sem um provedor ou modelo generativo, o modo offline responde apenas a comandos e perguntas locais conhecidos.
