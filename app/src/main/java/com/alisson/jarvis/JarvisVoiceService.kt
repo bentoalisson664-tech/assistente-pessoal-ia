@@ -1,0 +1,262 @@
+package com.alisson.jarvis
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
+    companion object {
+        const val ACTION_START = "com.alisson.jarvis.START_VOICE"
+        const val ACTION_STOP = "com.alisson.jarvis.STOP_VOICE"
+        private const val CHANNEL_ID = "jarvis_voice"
+        private const val NOTIFICATION_ID = 701
+        private const val PREFS_NAME = "jarvis_memory"
+        private const val MEMORY_KEY = "notes"
+        private val PT_BR = Locale.forLanguageTag("pt-BR")
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var recognizer: SpeechRecognizer? = null
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var listening = false
+    private var pendingDelete = false
+
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel()
+        tts = TextToSpeech(this, this)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        try {
+            startForeground(NOTIFICATION_ID, buildNotification())
+        } catch (_: Exception) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            speak("Não encontrei um serviço de reconhecimento de voz neste celular.")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (!listening) {
+            listening = true
+            speak("JARVIS online. Diga Jarvis para chamar minha atenção.")
+            startRecognition()
+        }
+        return START_STICKY
+    }
+
+    private fun startRecognition() {
+        if (!listening) return
+        try {
+            if (recognizer == null) {
+                recognizer = SpeechRecognizer.createSpeechRecognizer(this).also { speech ->
+                    speech.setRecognitionListener(object : RecognitionListener {
+                        override fun onReadyForSpeech(params: android.os.Bundle?) = Unit
+                        override fun onBeginningOfSpeech() = Unit
+                        override fun onRmsChanged(rmsdB: Float) = Unit
+                        override fun onBufferReceived(buffer: ByteArray?) = Unit
+                        override fun onEndOfSpeech() = Unit
+                        override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
+                        override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
+                        override fun onResults(results: android.os.Bundle?) {
+                            val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                            if (!words.isNullOrBlank()) processRecognizedSpeech(words)
+                            scheduleRecognition()
+                        }
+                        override fun onError(error: Int) {
+                            scheduleRecognition(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1800L else 1000L)
+                        }
+                    })
+                }
+            }
+            val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "pt-BR")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+            }
+            recognizer?.startListening(request)
+        } catch (_: SecurityException) {
+            speak("O Android bloqueou o acesso ao microfone. Verifique a permissão.")
+            stopSelf()
+        } catch (_: Exception) {
+            scheduleRecognition(1800L)
+        }
+    }
+
+    private fun scheduleRecognition(delay: Long = 700L) {
+        if (!listening) return
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({
+            if (listening) {
+                try { recognizer?.cancel() } catch (_: Exception) { }
+                startRecognition()
+            }
+        }, delay)
+    }
+
+    private fun processRecognizedSpeech(spoken: String) {
+        val normalized = spoken.lowercase(PT_BR)
+        val wakeIndex = normalized.indexOf("jarvis")
+        if (wakeIndex < 0) return
+        val command = spoken.substring(wakeIndex + "jarvis".length).trim()
+        if (command.isBlank()) {
+            speak("Pois não?")
+            return
+        }
+        handleCommand(command)
+    }
+
+    private fun handleCommand(command: String) {
+        val normalized = command.lowercase(PT_BR)
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        if (pendingDelete) {
+            when (normalized) {
+                "confirmar", "confirmar apagar" -> {
+                    prefs.edit().putString(MEMORY_KEY, "[]").apply()
+                    pendingDelete = false
+                    speak("Anotações apagadas.")
+                }
+                "cancelar", "não", "nao" -> {
+                    pendingDelete = false
+                    speak("Certo. Mantive suas anotações.")
+                }
+                else -> speak("Diga confirmar para apagar ou cancelar para manter.")
+            }
+            return
+        }
+        when {
+            normalized.contains("que horas") || normalized == "horas" -> {
+                val time = SimpleDateFormat("HH:mm", PT_BR).format(Date())
+                speak("Agora são $time.")
+            }
+            normalized.startsWith("lembrar ") || normalized.startsWith("anotar ") -> {
+                val note = command.substringAfter(' ').trim()
+                if (note.isBlank()) speak("O que devo guardar?")
+                else {
+                    val array = try { org.json.JSONArray(prefs.getString(MEMORY_KEY, "[]")) } catch (_: Exception) { org.json.JSONArray() }
+                    array.put(note)
+                    prefs.edit().putString(MEMORY_KEY, array.toString()).apply()
+                    speak("Anotado. Vou guardar essa informação.")
+                }
+            }
+            normalized.contains("minha memória") || normalized.contains("minhas anotações") -> {
+                val array = try { org.json.JSONArray(prefs.getString(MEMORY_KEY, "[]")) } catch (_: Exception) { org.json.JSONArray() }
+                if (array.length() == 0) speak("Ainda não tenho anotações.")
+                else {
+                    val recent = (maxOf(0, array.length() - 4) until array.length()).joinToString(". ") { index -> array.optString(index) }
+                    speak("Estas são suas anotações recentes: $recent")
+                }
+            }
+            normalized.contains("apagar memória") || normalized.contains("apagar anotações") -> {
+                pendingDelete = true
+                speak("Isso apagará suas anotações. Diga confirmar ou cancelar.")
+            }
+            normalized.contains("abrir youtube") -> openApp("com.google.android.youtube", "YouTube")
+            normalized.contains("abrir chrome") || normalized.contains("abrir navegador") -> openApp("com.android.chrome", "Chrome")
+            normalized.contains("abrir whatsapp") -> openApp("com.whatsapp", "WhatsApp")
+            normalized.contains("abrir configurações") -> {
+                speak("Abrindo as configurações.")
+                val open = Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try { startActivity(open) } catch (_: Exception) { speak("Não consegui abrir as configurações.") }
+            }
+            normalized.contains("parar de ouvir") || normalized.contains("desligar jarvis") -> {
+                speak("Entrando em modo de espera.")
+                handler.postDelayed({ stopSelf() }, 1300L)
+            }
+            normalized.contains("olá") || normalized.contains("oi") || normalized.contains("bom dia") -> speak("Olá. Estou à sua disposição.")
+            else -> speak("Ouvi: $command. Ainda não tenho uma ação configurada para isso.")
+        }
+    }
+
+    private fun openApp(packageName: String, label: String) {
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        if (launch == null) {
+            speak("$label não está instalado.")
+            return
+        }
+        speak("Abrindo $label.")
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { startActivity(launch) } catch (_: Exception) { speak("Não consegui abrir $label.") }
+    }
+
+    override fun onInit(status: Int) {
+        if (status != TextToSpeech.SUCCESS) return
+        val engine = tts ?: return
+        val language = engine.setLanguage(PT_BR)
+        ttsReady = language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED
+        if (ttsReady) {
+            engine.setPitch(0.78f)
+            engine.setSpeechRate(0.90f)
+            val candidates: List<Voice> = engine.voices?.filter {
+                it.locale.language == "pt" && it.locale.country.equals("BR", ignoreCase = true)
+            } ?: emptyList()
+            candidates.firstOrNull { it.name.contains("male", ignoreCase = true) }?.let { engine.voice = it }
+        }
+    }
+
+    private fun speak(text: String) {
+        if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_${System.currentTimeMillis()}")
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(CHANNEL_ID, "JARVIS sempre ativo", NotificationManager.IMPORTANCE_LOW)
+            channel.description = "Mostra quando o assistente está ouvindo a palavra JARVIS."
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val openApp = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1,
+            Intent(this, JarvisVoiceService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID)
+            else @Suppress("DEPRECATION") Notification.Builder(this)
+        builder.setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentTitle("JARVIS está ativo")
+            .setContentText("Diga “Jarvis” para chamar. Toque em Parar para desligar.")
+            .setContentIntent(openApp).setOngoing(true)
+            .addAction(Notification.Action.Builder(null, "Parar", stop).build())
+        return builder.build()
+    }
+
+    override fun onDestroy() {
+        listening = false
+        handler.removeCallbacksAndMessages(null)
+        try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) { }
+        recognizer = null
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+}
