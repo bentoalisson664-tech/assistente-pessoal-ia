@@ -211,13 +211,16 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun askGemini(command: String) {
-        val key = getSharedPreferences("jarvis_config", MODE_PRIVATE).getString("gemini_api_key", "").orEmpty()
-        if (key.isBlank()) {
-            speak("Meu cérebro ainda precisa de uma chave Gemini. Abra a configuração do JARVIS e adicione sua chave do Google AI Studio.")
+        val prefs = getSharedPreferences("jarvis_config", MODE_PRIVATE)
+        val routerKey = prefs.getString("openrouter_api_key", "").orEmpty()
+        val model = prefs.getString("openrouter_model", "openai/gpt-4.1-mini").orEmpty()
+        val geminiKey = prefs.getString("gemini_api_key", "").orEmpty()
+        if (routerKey.isBlank() && geminiKey.isBlank()) {
+            speak("Meu cérebro ainda não foi conectado. Abra a configuração do JARVIS e adicione uma chave OpenRouter ou Gemini.")
             return
         }
         speak("Deixe-me pensar.")
-        GeminiBrain.ask(key, command) { answer ->
+        GeminiBrain.ask(routerKey, model, geminiKey, command) { answer ->
             handler.post { if (listening) speak(answer) }
         }
     }
