@@ -1,28 +1,26 @@
-# Comandos do Assistente
+# Comandos do JARVIS
 
-## Controle do celular
-- Abrir aplicativos
-- Fechar aplicativos
-- Ajustar volume
-- Controlar brilho
-- Ativar e desativar recursos permitidos
+## Disponíveis no protótipo Android
+- "Que horas são?"
+- "Lembrar [informação]"
+- "Anotar [informação]"
+- "Minha memória"
+- "O que eu pedi para lembrar?"
+- "Apagar memória"
+- "Abrir YouTube"
+- "Abrir Chrome" / "Abrir navegador"
+- "Abrir WhatsApp"
+- "Abrir configurações"
+- "Olá" / "Oi JARVIS" / "Bom dia"
 
-## Organização
-- Organizar arquivos
-- Pesquisar fotos
-- Encontrar documentos
-- Criar pastas
+Os comandos de voz são acionados ao tocar no botão de falar. O aplicativo não fica ouvindo em segundo plano.
 
-## Inteligência
-- Conversar por voz
-- Lembrar compromissos
-- Registrar informações
-- Entender comandos naturais
-- Aprender minhas preferências
-
-## Personalidade
-- Ser engraçado
-- Brincar comigo
-- Rir e fazer piadas
-- Ser sincero
-- Avisar quando eu esquecer algo
+## Planejados, ainda não implementados
+- Abrir qualquer aplicativo por nome.
+- Ajustar volume e brilho por voz.
+- Controlar recursos do sistema.
+- Organizar arquivos e pesquisar fotos.
+- Conversa livre com inteligência artificial.
+- Lembretes agendados e notificações.
+- Memória inteligente de longo prazo.
+- Automação entre aplicativos.
