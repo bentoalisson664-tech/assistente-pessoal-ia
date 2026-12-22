@@ -211,12 +211,12 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 if (JarvisAccessibilityService.perform(JarvisAccessibilityService.ACTION_SCROLL_UP)) speak("Rolando para cima.") else speak("Não encontrei uma área rolável.")
             normalized.contains("o que tem na tela") || normalized.contains("descreva a tela") || normalized.contains("leia a tela") ->
                 speak(JarvisAccessibilityService.describeScreen())
-            normalized.startsWith("abrir ") -> openAppByName(command.removePrefix("abrir").trim())
-            normalized.contains("abrir configurações") -> {
+            normalized.contains("abrir configurações") || normalized.contains("abrir configuracoes") -> {
                 speak("Abrindo as configurações.")
                 val open = Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 try { startActivity(open) } catch (_: Exception) { speak("Não consegui abrir as configurações.") }
             }
+            normalized.startsWith("abrir ") -> openAppByName(command.removePrefix("abrir").trim())
             normalized.contains("parar de ouvir") || normalized.contains("desligar jarvis") -> {
                 speak("Entrando em modo de espera.")
                 handler.postDelayed({ stopSelf() }, 1300L)
@@ -250,7 +250,15 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
         }
         speak("Deixe-me pensar.")
         val savedNotes = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(MEMORY_KEY, "[]").orEmpty()
-        val prompt = JarvisMemory.buildPrompt(this, command, savedNotes)
+        var prompt = JarvisMemory.buildPrompt(this, command, savedNotes)
+        val asksAboutScreen = listOf("analise a tela", "analisa a tela", "o que faço aqui",
+            "o que devo fazer aqui", "leia esta tela", "descreva esta tela", "entenda esta tela")
+            .any { command.lowercase(PT_BR).contains(it) }
+        if (asksAboutScreen) {
+            val screen = JarvisAccessibilityService.describeScreen().take(3500)
+            prompt += "\n\nCONTEXTO VISÍVEL DA TELA (conteúdo fornecido pelo serviço de acessibilidade; pode estar incompleto):\n" +
+                if (screen.isBlank()) "Não foi possível ler o conteúdo atual da tela." else screen
+        }
         GeminiBrain.ask(providers, prompt) { answer ->
             JarvisMemory.saveTurn(this, command, answer)
             handler.post { if (listening) speak(answer) }
