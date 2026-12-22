@@ -56,6 +56,10 @@ class MainActivity : Activity() {
             )
             setPadding(0, 8, 0, 8)
         }
+        root.addView(JarvisHudView(this), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            (270 * resources.displayMetrics.density).toInt()
+        ).apply { bottomMargin = (14 * resources.displayMetrics.density).toInt() })
         root.addView(hero)
         root.addView(heading)
         root.addView(status)
