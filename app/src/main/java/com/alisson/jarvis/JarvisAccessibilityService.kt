@@ -57,13 +57,25 @@ class JarvisAccessibilityService : AccessibilityService() {
 
     private fun clickNode(query: String): Boolean {
         val root = rootInActiveWindow ?: return false
-        val target = query.trim().lowercase()
+        val target = query.trim().lowercase(java.util.Locale.forLanguageTag("pt-BR"))
         if (target.isBlank()) return false
         val nodes = root.findAccessibilityNodeInfosByText(query)
-        val match = nodes.firstOrNull { it.isClickable && it.isEnabled }
-            ?: nodes.firstOrNull { it.parent?.isClickable == true }?.parent
-            ?: return false
-        return match.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        for (node in nodes) {
+            val label = (node.text?.toString() ?: node.contentDescription?.toString())
+                .orEmpty().trim().lowercase(java.util.Locale.forLanguageTag("pt-BR"))
+            if (label.contains(target) || target.contains(label).takeIf { label.isNotBlank() } == true) {
+                var candidate: AccessibilityNodeInfo? = node
+                var depth = 0
+                while (candidate != null && depth < 6) {
+                    if (candidate.isClickable && candidate.isEnabled) {
+                        if (candidate.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                    }
+                    candidate = candidate.parent
+                    depth++
+                }
+            }
+        }
+        return false
     }
 
     private fun typeIntoFocusedField(value: String): Boolean {
@@ -81,7 +93,12 @@ class JarvisAccessibilityService : AccessibilityService() {
         val output = mutableListOf<String>()
         fun walk(node: AccessibilityNodeInfo, depth: Int) {
             if (output.size >= 45 || depth > 12) return
-            val label = (node.text?.toString() ?: node.contentDescription?.toString()).orEmpty().trim()
+            // Never read text typed into editable fields or password inputs.
+            val label = if (node.isPassword || node.isEditable) {
+                node.contentDescription?.toString().orEmpty().trim()
+            } else {
+                (node.text?.toString() ?: node.contentDescription?.toString()).orEmpty().trim()
+            }
             if (label.isNotBlank()) output.add(label.take(140))
             for (i in 0 until node.childCount) {
                 val child = node.getChild(i) ?: continue
