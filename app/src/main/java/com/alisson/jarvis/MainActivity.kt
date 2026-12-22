@@ -45,6 +45,10 @@ class MainActivity : Activity() {
         root.addView(heading)
         root.addView(status)
         root.addView(button("DEFINIR JARVIS COMO ASSISTENTE DO ANDROID") { requestAssistantRole() })
+        root.addView(button("LIBERAR CONTROLE DE ACESSIBILIDADE") {
+            status.text = "Ative JARVIS na lista de serviços instalados. O Android pedirá sua confirmação."
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
         root.addView(button("ATIVAR ESCUTA CONTÍNUA EXPERIMENTAL") { requestAccessAndStart() })
         root.addView(button("DESATIVAR JARVIS") { stopJarvis() })
         root.addView(button("CONFIGURAR VOZ DO CELULAR") {
@@ -52,7 +56,7 @@ class MainActivity : Activity() {
             catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         })
         root.addView(button("COMO FUNCIONA") {
-            status.text = "Depois de definir JARVIS como assistente padrão, use o gesto/botão de assistente do Android para chamá-lo. A escuta contínua por “Jarvis” é experimental e pode ser interrompida pelo sistema ou pela economia de bateria."
+            status.text = "Defina JARVIS como assistente padrão e autorize o serviço de acessibilidade para comandos como voltar, início e notificações. A escuta pela palavra Jarvis é experimental e pode ser interrompida pelo Android."
         })
         setContentView(ScrollView(this).apply { addView(root) })
     }
@@ -117,7 +121,7 @@ class MainActivity : Activity() {
             val held = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
             } else false
-            status.text = if (held) "JARVIS foi escolhido como assistente padrão. Teste pelo gesto/botão de assistente." else "A escolha do JARVIS como assistente padrão não foi confirmada."
+            status.text = if (held) "JARVIS foi escolhido como assistente padrão." else "A escolha do JARVIS como assistente padrão não foi confirmada."
         }
     }
 
