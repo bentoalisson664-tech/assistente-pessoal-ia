@@ -249,7 +249,7 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 "https://api.deepseek.com/v1", "deepseek-chat")
         )
         if (providers.none { it.key.isNotBlank() }) {
-            speak("Meu cérebro ainda não foi conectado. Cadastre ao menos uma chave de IA nas configurações.")
+            speak(OfflineBrain.answer(this, command))
             return
         }
         speak("Deixe-me pensar.")
@@ -264,8 +264,11 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 if (screen.isBlank()) "Não foi possível ler o conteúdo atual da tela." else screen
         }
         GeminiBrain.ask(providers, prompt) { answer ->
-            JarvisMemory.saveTurn(this, command, answer)
-            handler.post { if (listening) speak(answer) }
+            val finalAnswer = if (answer.startsWith("Todos os cérebros configurados falharam")) {
+                OfflineBrain.answer(this, command)
+            } else answer
+            JarvisMemory.saveTurn(this, command, finalAnswer)
+            handler.post { if (listening) speak(finalAnswer) }
         }
     }
 
