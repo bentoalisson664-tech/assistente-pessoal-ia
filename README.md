@@ -51,5 +51,6 @@ Com a escuta do JARVIS ativa, você também pode dizer:
 - **“Jarvis, ligar para 11999999999”** para abrir o discador com o número preenchido; a ligação ainda precisa ser confirmada por você.
 - **“Jarvis, abrir site exemplo.com”** ou **“Jarvis, acesse exemplo.com”** para abrir um endereço no navegador.
 - **“Jarvis, definir alarme para 07:30”** para abrir o relógio com o horário preparado; confirme e salve o alarme no aplicativo do relógio.
+- **“Jarvis, temporizador de 10 minutos”** para abrir o relógio com a duração preparada; confirme o início no aplicativo do relógio.
 
 Esses atalhos usam intents públicos do Android e não recebem permissões para realizar chamadas ou ações sensíveis sem confirmação do usuário.
