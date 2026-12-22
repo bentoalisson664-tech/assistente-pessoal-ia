@@ -47,6 +47,9 @@ class MainActivity : Activity() {
         }
         root.addView(heading)
         root.addView(status)
+        root.addView(button("ABRIR CONVERSA POR TEXTO COM JARVIS") {
+            startActivity(Intent(this, ChatActivity::class.java))
+        })
         val prefs = getSharedPreferences("jarvis_config", MODE_PRIVATE)
         fun secretField(hintText: String, saved: String) = EditText(this).apply {
             hint = hintText
