@@ -12,7 +12,7 @@ object GeminiBrain {
     fun ask(providers: List<BrainProvider>, prompt: String, callback: (String) -> Unit) {
         Thread {
             val answer = try {
-                val system = "Você é JARVIS, assistente pessoal inteligente, educado, espirituoso e companheiro. Responda sempre em português brasileiro. Seja útil e proativo, explique limites com honestidade. Nunca diga que executou uma ação no celular se ela não foi realmente executada. Para ações perigosas, financeiras, destrutivas ou irreversíveis, peça confirmação. Quando não souber, admita."
+                val system = JarvisCore.identityPrompt
                 val configured = providers.filter { it.key.isNotBlank() }
                 if (configured.isEmpty()) "Configure ao menos uma chave de IA na tela de configuração do JARVIS."
                 else {
