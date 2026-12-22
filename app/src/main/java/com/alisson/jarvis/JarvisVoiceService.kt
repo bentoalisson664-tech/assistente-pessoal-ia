@@ -212,15 +212,28 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
 
     private fun askGemini(command: String) {
         val prefs = getSharedPreferences("jarvis_config", MODE_PRIVATE)
-        val routerKey = prefs.getString("openrouter_api_key", "").orEmpty()
-        val model = prefs.getString("openrouter_model", "openai/gpt-4.1-mini").orEmpty()
-        val geminiKey = prefs.getString("gemini_api_key", "").orEmpty()
-        if (routerKey.isBlank() && geminiKey.isBlank()) {
-            speak("Meu cérebro ainda não foi conectado. Abra a configuração do JARVIS e adicione uma chave OpenRouter ou Gemini.")
+        val providers = listOf(
+            BrainProvider("OpenRouter", prefs.getString("openrouter_api_key", "").orEmpty(),
+                "https://openrouter.ai/api/v1", prefs.getString("openrouter_model", "openai/gpt-4.1-mini").orEmpty()),
+            BrainProvider("Gemini", prefs.getString("gemini_api_key", "").orEmpty(),
+                "https://generativelanguage.googleapis.com/v1beta/models", "gemini-2.5-flash", true),
+            BrainProvider("OpenAI", prefs.getString("openai_api_key", "").orEmpty(),
+                "https://api.openai.com/v1", "gpt-4.1-mini"),
+            BrainProvider("Groq", prefs.getString("groq_api_key", "").orEmpty(),
+                "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+            BrainProvider("Mistral", prefs.getString("mistral_api_key", "").orEmpty(),
+                "https://api.mistral.ai/v1", "mistral-small-latest"),
+            BrainProvider("Together AI", prefs.getString("together_api_key", "").orEmpty(),
+                "https://api.together.xyz/v1", "meta-llama/Llama-3.3-70B-Instruct-Turbo"),
+            BrainProvider("Cerebras", prefs.getString("cerebras_api_key", "").orEmpty(),
+                "https://api.cerebras.ai/v1", "llama-3.3-70b")
+        )
+        if (providers.none { it.key.isNotBlank() }) {
+            speak("Meu cérebro ainda não foi conectado. Cadastre ao menos uma chave de IA nas configurações.")
             return
         }
         speak("Deixe-me pensar.")
-        GeminiBrain.ask(routerKey, model, geminiKey, command) { answer ->
+        GeminiBrain.ask(providers, command) { answer ->
             handler.post { if (listening) speak(answer) }
         }
     }
