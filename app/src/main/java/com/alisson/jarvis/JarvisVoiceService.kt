@@ -14,6 +14,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -36,6 +37,7 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var listening = false
+    @Volatile private var speaking = false
     private var pendingDelete = false
     private var assistantCommandPending = false
 
@@ -71,7 +73,7 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun startRecognition() {
-        if (!listening) return
+        if (!listening || speaking) return
         try {
             if (recognizer == null) {
                 recognizer = SpeechRecognizer.createSpeechRecognizer(this).also { speech ->
@@ -113,10 +115,10 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun scheduleRecognition(delay: Long = 700L) {
-        if (!listening) return
+        if (!listening || speaking) return
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({
-            if (listening) {
+            if (listening && !speaking) {
                 try { recognizer?.cancel() } catch (_: Exception) { }
                 startRecognition()
             }
@@ -440,6 +442,22 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
         val engine = tts ?: return
         val language = engine.setLanguage(PT_BR)
         ttsReady = language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) = Unit
+            override fun onDone(utteranceId: String?) {
+                handler.post {
+                    speaking = false
+                    scheduleRecognition(450L)
+                }
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                handler.post {
+                    speaking = false
+                    scheduleRecognition(450L)
+                }
+            }
+        })
         if (ttsReady) {
             engine.setPitch(0.78f)
             engine.setSpeechRate(0.90f)
@@ -451,7 +469,15 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
-        if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_${System.currentTimeMillis()}")
+        if (!ttsReady) return
+        handler.removeCallbacksAndMessages(null)
+        speaking = true
+        try { recognizer?.cancel() } catch (_: Exception) { }
+        val result = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_${System.currentTimeMillis()}")
+        if (result == TextToSpeech.ERROR || tts == null) {
+            speaking = false
+            scheduleRecognition(450L)
+        }
     }
 
     private fun createNotificationChannel() {
