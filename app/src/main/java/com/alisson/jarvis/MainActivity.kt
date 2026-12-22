@@ -147,7 +147,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             ?.firstOrNull()
             ?.trim()
-            ?.lowercase(locale)
 
         if (command.isNullOrBlank()) {
             say("Não consegui entender. Pode repetir?")
@@ -157,12 +156,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun handleCommand(command: String) {
+        val normalized = command.lowercase(locale)
         when {
-            command.contains("que horas") || command == "horas" -> {
+            normalized.contains("que horas") || normalized == "horas" -> {
                 val now = SimpleDateFormat("HH:mm", locale).format(Date())
                 say("Agora são $now.")
             }
-            command.startsWith("lembrar ") || command.startsWith("anotar ") -> {
+            normalized.startsWith("lembrar ") || normalized.startsWith("anotar ") -> {
                 val note = command.substringAfter(' ').trim()
                 if (note.isBlank()) {
                     say("Diga lembrar seguido da informação.")
@@ -173,18 +173,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     say("Anotado. Guardei sua informação.")
                 }
             }
-            command.contains("minha memória") || command.contains("o que eu pedi para lembrar") -> showMemory()
-            command == "apagar memória" || command == "apagar minhas anotações" -> {
+            normalized.contains("minha memória") || normalized.contains("o que eu pedi para lembrar") -> showMemory()
+            normalized == "apagar memória" || normalized == "apagar minhas anotações" -> {
                 saveNotes(emptyList())
                 say("Apaguei as anotações guardadas neste aplicativo.")
             }
-            command.contains("abrir youtube") -> openApp("com.google.android.youtube", "YouTube")
-            command.contains("abrir chrome") || command.contains("abrir navegador") ->
+            normalized.contains("abrir youtube") -> openApp("com.google.android.youtube", "YouTube")
+            normalized.contains("abrir chrome") || normalized.contains("abrir navegador") ->
                 openApp("com.android.chrome", "Chrome")
-            command.contains("abrir whatsapp") -> openApp("com.whatsapp", "WhatsApp")
-            command.contains("abrir configurações") || command == "configurações" ->
+            normalized.contains("abrir whatsapp") -> openApp("com.whatsapp", "WhatsApp")
+            normalized.contains("abrir configurações") || normalized == "configurações" ->
                 safeStartActivity(Intent(Settings.ACTION_SETTINGS), "Não consegui abrir as configurações.")
-            command.contains("olá") || command.contains("oi jarvis") || command == "bom dia" ->
+            normalized.contains("olá") || normalized.contains("oi jarvis") || normalized == "bom dia" ->
                 say("Olá! Estou aqui. O que vamos fazer?")
             else -> say("Entendi: $command. Esse comando ainda não está disponível.")
         }
@@ -232,6 +232,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val message = "Você tem ${notes.size} anotação(ões). " +
             notes.takeLast(5).mapIndexed { index, note -> "${index + 1}: $note" }.joinToString(". ")
         say(message)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_AUDIO &&
+            (grantResults.isEmpty() || grantResults[0] != PackageManager.PERMISSION_GRANTED)
+        ) {
+            say("O acesso ao microfone foi negado. Autorize o microfone nas permissões do aplicativo para falar comigo.")
+        }
     }
 
     override fun onDestroy() {
