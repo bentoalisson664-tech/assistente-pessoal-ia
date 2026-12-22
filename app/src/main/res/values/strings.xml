@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">JARVIS</string>
+    <string name="accessibility_description">Permite que o JARVIS execute ações de acessibilidade solicitadas pelo usuário.</string>
+</resources>
