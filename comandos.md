@@ -6,7 +6,7 @@
 - "Anotar [informação]"
 - "Minha memória"
 - "O que eu pedi para lembrar?"
-- "Apagar memória"
+- "Apagar memória" e depois "confirmar" ou "cancelar"
 - "Abrir YouTube"
 - "Abrir Chrome" / "Abrir navegador"
 - "Abrir WhatsApp"
