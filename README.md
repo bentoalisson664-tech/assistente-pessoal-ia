@@ -54,3 +54,13 @@ Com a escuta do JARVIS ativa, você também pode dizer:
 - **“Jarvis, temporizador de 10 minutos”** para abrir o relógio com a duração preparada; confirme o início no aplicativo do relógio.
 
 Esses atalhos usam intents públicos do Android e não recebem permissões para realizar chamadas ou ações sensíveis sem confirmação do usuário.
+
+## Instalação no Infinix (Android 15)
+
+1. Aguarde o workflow **Build JARVIS Android** terminar com status **Success** na aba Actions do GitHub.
+2. Abra a execução mais recente e baixe o artefato **jarvis-infinix-debug**.
+3. Extraia o ZIP e instale o arquivo `app-debug.apk`. Se o Android solicitar, permita a instalação desta fonte.
+4. Abra o JARVIS e conceda microfone e notificações. Para comandos que interagem com a interface, ative manualmente **JARVIS - Controle por voz** em Acessibilidade.
+5. Opcionalmente, escolha JARVIS como assistente padrão nas configurações do Android.
+
+O APK debug não é uma versão publicada na Play Store. A instalação não concede controle irrestrito do sistema: chamadas, alarmes, permissões, telas protegidas e várias ações continuam sujeitas às confirmações e limites do Android. A compatibilidade final precisa ser validada no aparelho Infinix.
