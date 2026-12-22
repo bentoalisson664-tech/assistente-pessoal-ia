@@ -1,4 +1,1 @@
-SpeechRecognition
-pyttsx3
-requests
-python-dotenv
+# O protótipo Python usa apenas a biblioteca padrão; não há dependências externas.
