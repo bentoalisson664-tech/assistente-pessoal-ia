@@ -28,6 +28,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var pendingMemoryDeletion = false
     private lateinit var status: TextView
     private val prefs by lazy { getSharedPreferences(PREFS_NAME, MODE_PRIVATE) }
     private val locale = Locale.forLanguageTag("pt-BR")
@@ -157,6 +158,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun handleCommand(command: String) {
         val normalized = command.lowercase(locale)
+
+        if (pendingMemoryDeletion) {
+            when (normalized) {
+                "confirmar", "confirmar apagar", "confirmar apagar memória" -> {
+                    saveNotes(emptyList())
+                    pendingMemoryDeletion = false
+                    say("Pronto. Apaguei as anotações deste aplicativo.")
+                }
+                "cancelar", "não", "nao" -> {
+                    pendingMemoryDeletion = false
+                    say("Tudo bem. Mantive suas anotações.")
+                }
+                else -> say("Aguardo confirmação. Diga confirmar para apagar ou cancelar para manter.")
+            }
+            return
+        }
+
         when {
             normalized.contains("que horas") || normalized == "horas" -> {
                 val now = SimpleDateFormat("HH:mm", locale).format(Date())
@@ -175,8 +193,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             normalized.contains("minha memória") || normalized.contains("o que eu pedi para lembrar") -> showMemory()
             normalized == "apagar memória" || normalized == "apagar minhas anotações" -> {
-                saveNotes(emptyList())
-                say("Apaguei as anotações guardadas neste aplicativo.")
+                pendingMemoryDeletion = true
+                say("Isso apagará todas as anotações deste aplicativo. Diga confirmar para continuar ou cancelar.")
             }
             normalized.contains("abrir youtube") -> openApp("com.google.android.youtube", "YouTube")
             normalized.contains("abrir chrome") || normalized.contains("abrir navegador") ->
