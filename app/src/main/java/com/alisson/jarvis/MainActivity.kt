@@ -45,6 +45,18 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setPadding(0, 24, 0, 24)
         }
+        val hero = android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.jarvis_hero)
+            contentDescription = "Emblema futurista do JARVIS"
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (220 * resources.displayMetrics.density).toInt()
+            )
+            setPadding(0, 8, 0, 8)
+        }
+        root.addView(hero)
         root.addView(heading)
         root.addView(status)
         root.addView(button("ABRIR CONVERSA POR TEXTO COM JARVIS") {
