@@ -55,31 +55,48 @@ class MainActivity : Activity() {
             setSingleLine(true)
             setText(saved)
         }
-        val routerInput = secretField("Chave OpenRouter (cérebro principal)", prefs.getString("openrouter_api_key", "") ?: "")
-        val modelInput = EditText(this).apply {
-            hint = "Modelo (ex.: openai/gpt-4.1-mini)"
+        fun modelField(hintText: String, saved: String) = EditText(this).apply {
+            hint = hintText
             setHintTextColor(0xFF9AA9B8.toInt())
             setTextColor(0xFFFFFFFF.toInt())
             setSingleLine(true)
-            setText(prefs.getString("openrouter_model", "openai/gpt-4.1-mini"))
+            setText(saved)
         }
-        val geminiInput = secretField("Chave Gemini (cérebro reserva)", prefs.getString("gemini_api_key", "") ?: "")
-        root.addView(TextView(this).apply { text = "CÉREBRO PRINCIPAL — OPENROUTER"; setTextColor(0xFF53D8FB.toInt()) })
-        root.addView(routerInput)
-        root.addView(modelInput)
-        root.addView(TextView(this).apply { text = "CÉREBRO DE RESERVA — GEMINI"; setTextColor(0xFF53D8FB.toInt()) })
+        val routerInput = secretField("Chave OpenRouter", prefs.getString("openrouter_api_key", "") ?: "")
+        val routerModel = modelField("Modelo OpenRouter", prefs.getString("openrouter_model", "openai/gpt-4.1-mini") ?: "openai/gpt-4.1-mini")
+        val geminiInput = secretField("Chave Google Gemini", prefs.getString("gemini_api_key", "") ?: "")
+        val openAiInput = secretField("Chave OpenAI", prefs.getString("openai_api_key", "") ?: "")
+        val groqInput = secretField("Chave Groq", prefs.getString("groq_api_key", "") ?: "")
+        val mistralInput = secretField("Chave Mistral", prefs.getString("mistral_api_key", "") ?: "")
+        val togetherInput = secretField("Chave Together AI", prefs.getString("together_api_key", "") ?: "")
+        val cerebrasInput = secretField("Chave Cerebras", prefs.getString("cerebras_api_key", "") ?: "")
+        root.addView(TextView(this).apply { text = "CÉREBROS DE IA — CONFIGURE UM OU MAIS"; setTextColor(0xFF53D8FB.toInt()); textSize = 18f })
+        root.addView(TextView(this).apply { text = "A ordem de tentativa é OpenRouter, Gemini, OpenAI, Groq, Mistral, Together e Cerebras."; setTextColor(0xFFB8C7D9.toInt()) })
+        root.addView(routerInput); root.addView(routerModel)
         root.addView(geminiInput)
-        root.addView(button("SALVAR E CONECTAR OS CÉREBROS") {
-            val router = routerInput.text.toString().trim()
-            val gemini = geminiInput.text.toString().trim()
-            if (router.isBlank() && gemini.isBlank()) status.text = "Adicione pelo menos uma chave de IA."
+        root.addView(openAiInput)
+        root.addView(groqInput)
+        root.addView(mistralInput)
+        root.addView(togetherInput)
+        root.addView(cerebrasInput)
+        root.addView(button("SALVAR E CONECTAR OS 7 CÉREBROS") {
+            val keys = listOf(routerInput.text.toString().trim(), geminiInput.text.toString().trim(),
+                openAiInput.text.toString().trim(), groqInput.text.toString().trim(),
+                mistralInput.text.toString().trim(), togetherInput.text.toString().trim(),
+                cerebrasInput.text.toString().trim())
+            if (keys.all { it.isBlank() }) status.text = "Adicione ao menos uma chave de IA."
             else {
                 prefs.edit()
-                    .putString("openrouter_api_key", router)
-                    .putString("openrouter_model", modelInput.text.toString().trim().ifBlank { "openai/gpt-4.1-mini" })
-                    .putString("gemini_api_key", gemini)
+                    .putString("openrouter_api_key", keys[0])
+                    .putString("openrouter_model", routerModel.text.toString().trim().ifBlank { "openai/gpt-4.1-mini" })
+                    .putString("gemini_api_key", keys[1])
+                    .putString("openai_api_key", keys[2])
+                    .putString("groq_api_key", keys[3])
+                    .putString("mistral_api_key", keys[4])
+                    .putString("together_api_key", keys[5])
+                    .putString("cerebras_api_key", keys[6])
                     .apply()
-                status.text = "Configuração salva neste celular. O OpenRouter será o principal e o Gemini será a reserva automática."
+                status.text = "Chaves salvas neste aparelho. O JARVIS tentará os provedores configurados em sequência."
             }
         })
         root.addView(button("DEFINIR JARVIS COMO ASSISTENTE DO ANDROID") { requestAssistantRole() })
