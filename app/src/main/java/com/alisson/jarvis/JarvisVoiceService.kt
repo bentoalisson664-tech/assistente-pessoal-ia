@@ -287,7 +287,7 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
             }
             normalized.startsWith("definir alarme ") || normalized.startsWith("criar alarme ") -> {
                 val timeText = command.substringAfter(' ').trim()
-                val match = Regex("(?:às?\\\\s*)?(\\\\d{1,2})[:h](\\\\d{2})", RegexOption.IGNORE_CASE).find(timeText)
+                val match = Regex("(\\d{1,2})[:h](\\d{2})", RegexOption.IGNORE_CASE).find(timeText)
                 if (match == null) speak("Diga o horário, por exemplo: Jarvis, definir alarme para 7 horas e 30.")
                 else try {
                     val hour = match.groupValues[1].toInt().coerceIn(0, 23)
