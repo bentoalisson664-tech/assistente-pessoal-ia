@@ -9,25 +9,25 @@ import java.nio.charset.StandardCharsets
 object GeminiBrain {
     fun ask(openRouterKey: String, model: String, geminiKey: String, prompt: String, callback: (String) -> Unit) {
         Thread {
-            val answer = try {
+            val answer: String = try {
                 val system = "Você é JARVIS, assistente pessoal inteligente, educado, espirituoso e companheiro. Responda sempre em português brasileiro. Seja útil e proativo, explique limites com honestidade. Nunca diga que executou uma ação no celular se ela não foi realmente executada. Para ações perigosas, financeiras, destrutivas ou irreversíveis, peça confirmação. Quando não souber, admita."
-                var firstError = ""
-                if (openRouterKey.isNotBlank()) {
-                    try {
-                        return@Thread callback(askOpenRouter(openRouterKey, model.ifBlank { "openai/gpt-4.1-mini" }, system, prompt))
-                    } catch (e: Exception) {
-                        firstError = e.message ?: "Falha no provedor principal"
+                var primaryError = ""
+                val primaryAnswer = if (openRouterKey.isNotBlank()) {
+                    try { askOpenRouter(openRouterKey, model.ifBlank { "openai/gpt-4.1-mini" }, system, prompt) }
+                    catch (e: Exception) { primaryError = e.message ?: "Falha no provedor principal"; null }
+                } else null
+                if (primaryAnswer != null) primaryAnswer
+                else if (geminiKey.isNotBlank()) {
+                    try { askGemini(geminiKey, system, prompt) }
+                    catch (e: Exception) {
+                        val backupError = e.message ?: "Falha no Gemini"
+                        "Não consegui acessar os cérebros agora. Provedor principal: $primaryError. Gemini: $backupError. Verifique conexão, créditos e limites."
                     }
+                } else if (primaryError.isNotBlank()) {
+                    "O provedor principal falhou: $primaryError. Configure uma chave Gemini de reserva para redundância."
+                } else {
+                    "Configure uma chave OpenRouter ou Gemini para conectar meu cérebro."
                 }
-                if (geminiKey.isNotBlank()) {
-                    try {
-                        return@Thread callback(askGemini(geminiKey, system, prompt))
-                    } catch (e: Exception) {
-                        val second = e.message ?: "Falha no Gemini"
-                        return@Thread callback("Não consegui acessar os cérebros agora. Provedor principal: $firstError. Gemini: $second. Verifique conexão, créditos e limites.")
-                    }
-                }
-                callback(if (firstError.isNotBlank()) "O provedor principal falhou: $firstError. Configure uma chave Gemini de reserva para redundância." else "Configure uma chave OpenRouter ou Gemini para conectar meu cérebro.")
             } catch (e: Exception) {
                 "Falha no cérebro JARVIS: ${e.localizedMessage ?: "erro inesperado"}"
             }
@@ -36,7 +36,7 @@ object GeminiBrain {
     }
 
     private fun askOpenRouter(key: String, model: String, system: String, prompt: String): String {
-        val connection = (URL("https://openrouter.ai/api/v1/chat/completions").openConnection() as HttpURLConnection)
+        val connection = URL("https://openrouter.ai/api/v1/chat/completions").openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15000
@@ -54,13 +54,15 @@ object GeminiBrain {
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val raw = stream.bufferedReader().use { it.readText() }
             if (code !in 200..299) throw IllegalStateException("OpenRouter HTTP $code: " + errorMessage(raw))
-            val text = JSONObject(raw).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content")
-            return text.ifBlank { throw IllegalStateException("O modelo não retornou texto.") }
+            return JSONObject(raw).getJSONArray("choices").getJSONObject(0)
+                .getJSONObject("message").optString("content")
+                .ifBlank { throw IllegalStateException("O modelo não retornou texto.") }
         } finally { connection.disconnect() }
     }
 
     private fun askGemini(key: String, system: String, prompt: String): String {
-        val connection = (URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + key).openConnection() as HttpURLConnection)
+        val connection = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + key)
+            .openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15000
