@@ -18,3 +18,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
+dependencies {
+    // On-device generative inference; the model itself is selected by the user at runtime.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:latest.release")
+}
