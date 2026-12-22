@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: jarvis-android-build
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Compile Android APK
