@@ -20,6 +20,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private val requestPermissionsCode = 41
     private val requestAssistantRoleCode = 42
+    private val requestLocalModelCode = 43
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,6 +114,7 @@ class MainActivity : Activity() {
                 status.text = "Chaves salvas com criptografia neste aparelho. O JARVIS tentará os provedores configurados em sequência."
             }
         })
+        root.addView(button("INSTALAR CÉREBRO GENERATIVO OFFLINE (.LITERTLM)") { chooseLocalModel() })
         root.addView(button("DEFINIR JARVIS COMO ASSISTENTE DO ANDROID") { requestAssistantRole() })
         root.addView(button("LIBERAR CONTROLE DE ACESSIBILIDADE") {
             status.text = "Ative JARVIS na lista de serviços instalados. O Android pedirá sua confirmação."
@@ -134,6 +136,19 @@ class MainActivity : Activity() {
         text = label
         isAllCaps = false
         setOnClickListener { action() }
+    }
+
+    private fun chooseLocalModel() {
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        try {
+            startActivityForResult(picker, requestLocalModelCode)
+            status.text = "Selecione um arquivo de modelo LiteRT-LM compatível (.litertlm). O arquivo será copiado para o armazenamento privado do JARVIS."
+        } catch (error: Exception) {
+            status.text = "Não consegui abrir o seletor de arquivos: ${error.localizedMessage}"
+        }
     }
 
     private fun requestAssistantRole() {
@@ -186,6 +201,27 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == requestLocalModelCode && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            status.text = "Copiando e inicializando o modelo local. Isso pode levar alguns minutos."
+            Thread {
+                val outcome = try {
+                    val temporary = java.io.File(cacheDir, "jarvis-model-import.tmp")
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        temporary.outputStream().use { output -> input.copyTo(output) }
+                    } ?: throw IllegalStateException("Não foi possível ler o arquivo selecionado.")
+                    try {
+                        LocalModelBrain.installAndInitialize(this, temporary)
+                    } finally {
+                        temporary.delete()
+                    }
+                } catch (error: Throwable) {
+                    "Falha ao instalar o modelo local: ${error.message ?: "erro desconhecido"}"
+                }
+                runOnUiThread { status.text = outcome }
+            }.start()
+            return
+        }
         if (requestCode == requestAssistantRoleCode) {
             val held = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
