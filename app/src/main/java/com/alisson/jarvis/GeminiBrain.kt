@@ -56,7 +56,7 @@ object GeminiBrain {
             connection.outputStream.use { it.write(body.toString().toByteArray(StandardCharsets.UTF_8)) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val raw = stream.bufferedReader().use { it.readText() }
+            val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("HTTP $code: " + errorMessage(raw))
             return JSONObject(raw).getJSONArray("choices").getJSONObject(0)
                 .getJSONObject("message").optString("content")
@@ -82,12 +82,12 @@ object GeminiBrain {
             connection.outputStream.use { it.write(body.toString().toByteArray(StandardCharsets.UTF_8)) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val raw = stream.bufferedReader().use { it.readText() }
+            val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("HTTP $code: " + errorMessage(raw))
             val blocks = JSONObject(raw).optJSONArray("content") ?: JSONArray()
             val text = (0 until blocks.length()).mapNotNull { index ->
                 blocks.optJSONObject(index)?.takeIf { it.optString("type") == "text" }?.optString("text")
-            }.joinToString("\\n")
+            }.joinToString("\n")
             return text.ifBlank { throw IllegalStateException("Claude não retornou texto.") }
         } finally { connection.disconnect() }
     }
@@ -107,11 +107,14 @@ object GeminiBrain {
             connection.outputStream.use { it.write(body.toString().toByteArray(StandardCharsets.UTF_8)) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val raw = stream.bufferedReader().use { it.readText() }
+            val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("HTTP $code: " + errorMessage(raw))
-            return JSONObject(raw).getJSONArray("candidates").getJSONObject(0)
-                .getJSONObject("content").getJSONArray("parts").getJSONObject(0).optString("text")
-                .ifBlank { throw IllegalStateException("Gemini não retornou texto.") }
+            val candidates = JSONObject(raw).optJSONArray("candidates") ?: JSONArray()
+            val parts = candidates.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: JSONArray()
+            val text = (0 until parts.length()).mapNotNull { index ->
+                parts.optJSONObject(index)?.optString("text")?.takeIf { it.isNotBlank() }
+            }.joinToString("\n")
+            return text.ifBlank { throw IllegalStateException("Gemini não retornou texto.") }
         } finally { connection.disconnect() }
     }
 
