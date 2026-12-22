@@ -43,3 +43,13 @@ Com a escuta de voz ativa, também é possível dizer: “Jarvis, que dia é hoj
 - O tratamento das respostas dos provedores aceita múltiplos blocos de texto e lida com respostas de erro sem corpo HTTP.
 
 Essas melhorias não removem as permissões do Android nem permitem controlar telas protegidas. A automação depende do serviço de acessibilidade ativado pelo usuário.
+
+## Novos atalhos por voz
+
+Com a escuta do JARVIS ativa, você também pode dizer:
+- **“Jarvis, pesquisar previsão do tempo”** para abrir a pesquisa web.
+- **“Jarvis, ligar para 11999999999”** para abrir o discador com o número preenchido; a ligação ainda precisa ser confirmada por você.
+- **“Jarvis, abrir site exemplo.com”** ou **“Jarvis, acesse exemplo.com”** para abrir um endereço no navegador.
+- **“Jarvis, definir alarme para 07:30”** para abrir o relógio com o horário preparado; confirme e salve o alarme no aplicativo do relógio.
+
+Esses atalhos usam intents públicos do Android e não recebem permissões para realizar chamadas ou ações sensíveis sem confirmação do usuário.
