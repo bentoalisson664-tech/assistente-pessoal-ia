@@ -2,6 +2,7 @@ package com.alisson.jarvis
 
 import android.Manifest
 import android.app.Activity
+import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -16,6 +17,7 @@ import android.widget.TextView
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private val requestPermissionsCode = 41
+    private val requestAssistantRoleCode = 42
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,21 +37,22 @@ class MainActivity : Activity() {
             setTextColor(0xFF53D8FB.toInt())
         }
         status = TextView(this).apply {
-            text = "Assistente de voz pronto para configurar."
+            text = "Assistente pronto para configurar."
             textSize = 17f
             setTextColor(0xFFFFFFFF.toInt())
             setPadding(0, 24, 0, 24)
         }
         root.addView(heading)
         root.addView(status)
-        root.addView(button("ATIVAR JARVIS — SEMPRE OUVINDO") { requestAccessAndStart() })
+        root.addView(button("DEFINIR JARVIS COMO ASSISTENTE DO ANDROID") { requestAssistantRole() })
+        root.addView(button("ATIVAR ESCUTA CONTÍNUA EXPERIMENTAL") { requestAccessAndStart() })
         root.addView(button("DESATIVAR JARVIS") { stopJarvis() })
         root.addView(button("CONFIGURAR VOZ DO CELULAR") {
             try { startActivity(Intent("com.android.settings.TTS_SETTINGS")) }
             catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         })
         root.addView(button("COMO FUNCIONA") {
-            status.text = "Com o serviço ativo, diga “Jarvis” antes do comando. Exemplo: “Jarvis, que horas são”. O Android mantém uma notificação enquanto o microfone está em uso."
+            status.text = "Depois de definir JARVIS como assistente padrão, use o gesto/botão de assistente do Android para chamá-lo. A escuta contínua por “Jarvis” é experimental e pode ser interrompida pelo sistema ou pela economia de bateria."
         })
         setContentView(ScrollView(this).apply { addView(root) })
     }
@@ -58,6 +61,28 @@ class MainActivity : Activity() {
         text = label
         isAllCaps = false
         setOnClickListener { action() }
+    }
+
+    private fun requestAssistantRole() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(RoleManager::class.java)
+            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
+                if (roleManager.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
+                    status.text = "JARVIS já está definido como assistente padrão."
+                } else {
+                    try {
+                        startActivityForResult(roleManager.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), requestAssistantRoleCode)
+                    } catch (error: Exception) {
+                        status.text = "Não foi possível abrir a escolha do assistente: ${error.localizedMessage}"
+                    }
+                }
+            } else {
+                status.text = "Este Android não disponibilizou a função de assistente padrão para o JARVIS."
+            }
+        } else {
+            status.text = "Abra as configurações e procure Aplicativos padrão > Assistente digital."
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
     }
 
     private fun requestAccessAndStart() {
@@ -75,7 +100,7 @@ class MainActivity : Activity() {
         try {
             val intent = Intent(this, JarvisVoiceService::class.java).setAction(JarvisVoiceService.ACTION_START)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
-            status.text = "Solicitei a ativação. Veja a notificação persistente do JARVIS."
+            status.text = "Escuta contínua experimental solicitada. O Android exibirá uma notificação."
         } catch (error: Exception) {
             status.text = "O Android não permitiu iniciar o microfone: ${error.localizedMessage ?: "verifique as permissões"}"
         }
@@ -86,10 +111,20 @@ class MainActivity : Activity() {
         status.text = "JARVIS desativado."
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == requestAssistantRoleCode) {
+            val held = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
+            } else false
+            status.text = if (held) "JARVIS foi escolhido como assistente padrão. Teste pelo gesto/botão de assistente." else "A escolha do JARVIS como assistente padrão não foi confirmada."
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != requestPermissionsCode) return
         if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) startJarvis()
-        else status.text = "Para ativar o modo de voz, permita o microfone e as notificações."
+        else status.text = "Para ativar a escuta contínua, permita o microfone e as notificações."
     }
 }

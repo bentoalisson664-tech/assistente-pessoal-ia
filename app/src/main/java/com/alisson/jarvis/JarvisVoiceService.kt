@@ -23,6 +23,7 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
     companion object {
         const val ACTION_START = "com.alisson.jarvis.START_VOICE"
         const val ACTION_STOP = "com.alisson.jarvis.STOP_VOICE"
+        const val ACTION_ASSISTANT = "com.alisson.jarvis.ASSISTANT"
         private const val CHANNEL_ID = "jarvis_voice"
         private const val NOTIFICATION_ID = 701
         private const val PREFS_NAME = "jarvis_memory"
@@ -36,6 +37,7 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var listening = false
     private var pendingDelete = false
+    private var assistantCommandPending = false
 
     override fun onCreate() {
         super.onCreate()
@@ -59,9 +61,10 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_ASSISTANT) assistantCommandPending = true
         if (!listening) {
             listening = true
-            speak("JARVIS online. Diga Jarvis para chamar minha atenção.")
+            if (assistantCommandPending) speak("JARVIS online. Pode falar.") else speak("JARVIS online. Diga Jarvis para chamar minha atenção.")
             startRecognition()
         }
         return START_STICKY
@@ -120,6 +123,11 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun processRecognizedSpeech(spoken: String) {
+        if (assistantCommandPending) {
+            assistantCommandPending = false
+            handleCommand(spoken.trim())
+            return
+        }
         val normalized = spoken.lowercase(PT_BR)
         val wakeIndex = normalized.indexOf("jarvis")
         if (wakeIndex < 0) return
