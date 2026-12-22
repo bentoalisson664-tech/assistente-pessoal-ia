@@ -46,21 +46,40 @@ class MainActivity : Activity() {
         }
         root.addView(heading)
         root.addView(status)
-        val keyInput = EditText(this).apply {
-            hint = "Cole sua chave Gemini (Google AI Studio)"
+        val prefs = getSharedPreferences("jarvis_config", MODE_PRIVATE)
+        fun secretField(hintText: String, saved: String) = EditText(this).apply {
+            hint = hintText
             setHintTextColor(0xFF9AA9B8.toInt())
             setTextColor(0xFFFFFFFF.toInt())
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
-            setText(getSharedPreferences("jarvis_config", MODE_PRIVATE).getString("gemini_api_key", ""))
+            setText(saved)
         }
-        root.addView(keyInput)
-        root.addView(button("CONECTAR CÉREBRO GEMINI") {
-            val key = keyInput.text.toString().trim()
-            if (key.length < 20) status.text = "A chave parece incompleta. Gere uma chave no Google AI Studio."
+        val routerInput = secretField("Chave OpenRouter (cérebro principal)", prefs.getString("openrouter_api_key", "") ?: "")
+        val modelInput = EditText(this).apply {
+            hint = "Modelo (ex.: openai/gpt-4.1-mini)"
+            setHintTextColor(0xFF9AA9B8.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setSingleLine(true)
+            setText(prefs.getString("openrouter_model", "openai/gpt-4.1-mini"))
+        }
+        val geminiInput = secretField("Chave Gemini (cérebro reserva)", prefs.getString("gemini_api_key", "") ?: "")
+        root.addView(TextView(this).apply { text = "CÉREBRO PRINCIPAL — OPENROUTER"; setTextColor(0xFF53D8FB.toInt()) })
+        root.addView(routerInput)
+        root.addView(modelInput)
+        root.addView(TextView(this).apply { text = "CÉREBRO DE RESERVA — GEMINI"; setTextColor(0xFF53D8FB.toInt()) })
+        root.addView(geminiInput)
+        root.addView(button("SALVAR E CONECTAR OS CÉREBROS") {
+            val router = routerInput.text.toString().trim()
+            val gemini = geminiInput.text.toString().trim()
+            if (router.isBlank() && gemini.isBlank()) status.text = "Adicione pelo menos uma chave de IA."
             else {
-                getSharedPreferences("jarvis_config", MODE_PRIVATE).edit().putString("gemini_api_key", key).apply()
-                status.text = "Chave Gemini salva neste celular. O cérebro será usado nas perguntas que não forem comandos locais."
+                prefs.edit()
+                    .putString("openrouter_api_key", router)
+                    .putString("openrouter_model", modelInput.text.toString().trim().ifBlank { "openai/gpt-4.1-mini" })
+                    .putString("gemini_api_key", gemini)
+                    .apply()
+                status.text = "Configuração salva neste celular. O OpenRouter será o principal e o Gemini será a reserva automática."
             }
         })
         root.addView(button("DEFINIR JARVIS COMO ASSISTENTE DO ANDROID") { requestAssistantRole() })
