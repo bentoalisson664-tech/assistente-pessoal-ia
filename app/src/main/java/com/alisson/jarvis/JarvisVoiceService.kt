@@ -206,7 +206,19 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 handler.postDelayed({ stopSelf() }, 1300L)
             }
             normalized.contains("olá") || normalized.contains("oi") || normalized.contains("bom dia") -> speak("Olá. Estou à sua disposição.")
-            else -> speak("Entendi: $command. Para tarefas complexas, preciso conectar um mecanismo de inteligência artificial.")
+            else -> askGemini(command)
+        }
+    }
+
+    private fun askGemini(command: String) {
+        val key = getSharedPreferences("jarvis_config", MODE_PRIVATE).getString("gemini_api_key", "").orEmpty()
+        if (key.isBlank()) {
+            speak("Meu cérebro ainda precisa de uma chave Gemini. Abra a configuração do JARVIS e adicione sua chave do Google AI Studio.")
+            return
+        }
+        speak("Deixe-me pensar.")
+        GeminiBrain.ask(key, command) { answer ->
+            handler.post { if (listening) speak(answer) }
         }
     }
 
