@@ -159,6 +159,9 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
             return
         }
         when {
+            normalized == "ajuda" || normalized.contains("o que você pode fazer") ||
+                normalized.contains("quais são seus comandos") || normalized.contains("suas funções") ->
+                speak(OfflineBrain.answer(this, "ajuda"))
             normalized.contains("que horas") || normalized == "horas" -> {
                 val time = SimpleDateFormat("HH:mm", PT_BR).format(Date())
                 speak("Agora são $time.")
@@ -198,8 +201,11 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 if (note.isBlank()) speak("O que devo guardar?")
                 else {
                     val array = try { org.json.JSONArray(prefs.getString(MEMORY_KEY, "[]")) } catch (_: Exception) { org.json.JSONArray() }
-                    array.put(note)
-                    prefs.edit().putString(MEMORY_KEY, array.toString()).apply()
+                    array.put(note.take(500))
+                    val recent = org.json.JSONArray()
+                    val first = maxOf(0, array.length() - 100)
+                    for (index in first until array.length()) recent.put(array.optString(index))
+                    prefs.edit().putString(MEMORY_KEY, recent.toString()).apply()
                     speak("Anotado. Vou guardar essa informação.")
                 }
             }
