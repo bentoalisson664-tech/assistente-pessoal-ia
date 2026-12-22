@@ -1,47 +1,30 @@
 # JARVIS para Android
 
-Aplicativo Android nativo em desenvolvimento, com interface em português brasileiro, comandos de voz básicos, síntese de fala e anotações locais.
+Assistente de voz experimental em Kotlin e português brasileiro.
 
-## Estado atual
+## Modo de voz contínuo experimental
 
-O APK atual é um protótipo funcional limitado. Ele **não é ainda um assistente de IA completo**, não fica escutando uma palavra de ativação em segundo plano e não controla livremente todo o celular.
+- O botão ATIVAR JARVIS — SEMPRE OUVINDO inicia um serviço Android em primeiro plano.
+- Uma notificação persistente informa quando o microfone está ativo.
+- O reconhecimento de fala é rearmado após cada resultado, silêncio ou erro, enquanto o Android permitir.
+- O assistente só executa um comando quando reconhece a palavra “Jarvis”.
+- Exemplos: “Jarvis, que horas são”, “Jarvis, abrir WhatsApp”, “Jarvis, lembrar comprar leite”.
+- Para desligar, use DESATIVAR JARVIS ou a ação Parar na notificação.
 
-### Recursos implementados no aplicativo Android
+## Voz
 
-- Interface inicial JARVIS.
-- Reconhecimento de fala por meio do serviço de voz instalado no Android.
-- Resposta falada com Android Text-to-Speech, quando há voz pt-BR instalada.
-- Consulta da hora.
-- Abrir YouTube, Chrome e WhatsApp quando instalados.
-- Abrir as configurações do Android.
-- Guardar várias anotações localmente e consultar as cinco mais recentes.
-- Apagar as anotações locais por comando explícito.
+A resposta usa o mecanismo Text-to-Speech instalado no Android, configurado para português brasileiro, ritmo mais lento e pitch mais baixo. O timbre depende do mecanismo e das vozes instaladas. Não é uma cópia da gravação do ator do filme nem garante uma voz britânica idêntica.
 
-### Limitações conhecidas
+## Limitações reais
 
-- Comandos não listados ainda não são interpretados por um modelo de IA.
-- A memória é local ao aplicativo; não é memória inteligente nem sincronizada.
-- Não há palavra de ativação, escuta contínua ou execução automática em segundo plano.
-- O aplicativo ainda não implementa o papel de assistente digital padrão do Android.
-- Não há automação geral de tela, leitura de notificações ou controle irrestrito de configurações.
+Este modo não é uma palavra de ativação nativa de baixo consumo. Ele usa sessões repetidas do SpeechRecognizer, pode depender de rede e pode ser interrompido por economia de bateria, fabricante, permissões ou políticas do Android. O usuário precisa ativá-lo com o aplicativo visível. Não há garantia de reinício após reinicialização do telefone.
 
-## Compilar
+IA conversacional, voz neural personalizada, botão flutuante e automação ampla do sistema ainda não estão implementados. Os comandos atuais são locais e limitados.
 
-O workflow do GitHub Actions instala Java 17, Android SDK Platform 35 e Gradle 8.9, e executa:
+## Compilação
 
-```bash
-gradle --no-daemon clean assembleDebug
-```
+O GitHub Actions compila o aplicativo Android e publica o artefato jarvis-infinix-debug quando o APK é gerado.
 
-O APK de depuração é publicado como artefato `jarvis-infinix-debug` quando a compilação termina com sucesso.
+## Privacidade
 
-## Privacidade e permissões
-
-O aplicativo solicita somente acesso ao microfone para reconhecimento de fala. As anotações ficam no armazenamento privado do aplicativo. Nenhum serviço de acessibilidade é ativado nesta versão.
-
-## Estrutura
-
-- `app/`: aplicativo Android Kotlin.
-- `.github/workflows/android.yml`: compilação automatizada.
-- `main.py` e `memory.py`: experimento Python independente; não fazem parte do APK Android.
-- `PLANO.md`, `comandos.md`, `personalidade.md`: planejamento do projeto.
+O microfone é usado durante o serviço explicitamente iniciado pelo usuário. Uma notificação contínua informa que o JARVIS está ativo. As anotações ficam no armazenamento privado do aplicativo.
