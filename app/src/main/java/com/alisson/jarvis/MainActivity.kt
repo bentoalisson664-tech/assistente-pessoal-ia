@@ -96,7 +96,8 @@ class MainActivity : Activity() {
             val keys = listOf(routerInput.text.toString().trim(), geminiInput.text.toString().trim(),
                 openAiInput.text.toString().trim(), groqInput.text.toString().trim(),
                 mistralInput.text.toString().trim(), togetherInput.text.toString().trim(),
-                cerebrasInput.text.toString().trim())
+                cerebrasInput.text.toString().trim(), claudeInput.text.toString().trim(),
+                deepseekInput.text.toString().trim())
             if (keys.all { it.isBlank() }) status.text = "Adicione ao menos uma chave de IA."
             else {
                 SecureSecrets.put(this, "openrouter_api_key", keys[0])
