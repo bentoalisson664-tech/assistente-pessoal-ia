@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
+import android.text.InputType
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -44,6 +46,23 @@ class MainActivity : Activity() {
         }
         root.addView(heading)
         root.addView(status)
+        val keyInput = EditText(this).apply {
+            hint = "Cole sua chave Gemini (Google AI Studio)"
+            setHintTextColor(0xFF9AA9B8.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setText(getSharedPreferences("jarvis_config", MODE_PRIVATE).getString("gemini_api_key", ""))
+        }
+        root.addView(keyInput)
+        root.addView(button("CONECTAR CÉREBRO GEMINI") {
+            val key = keyInput.text.toString().trim()
+            if (key.length < 20) status.text = "A chave parece incompleta. Gere uma chave no Google AI Studio."
+            else {
+                getSharedPreferences("jarvis_config", MODE_PRIVATE).edit().putString("gemini_api_key", key).apply()
+                status.text = "Chave Gemini salva neste celular. O cérebro será usado nas perguntas que não forem comandos locais."
+            }
+        })
         root.addView(button("DEFINIR JARVIS COMO ASSISTENTE DO ANDROID") { requestAssistantRole() })
         root.addView(button("LIBERAR CONTROLE DE ACESSIBILIDADE") {
             status.text = "Ative JARVIS na lista de serviços instalados. O Android pedirá sua confirmação."
