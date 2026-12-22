@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">JARVIS</string>
+    <string name="accessibility_service_description">Permite ao JARVIS executar ações globais do Android solicitadas por voz, como voltar, início e notificações.</string>
 </resources>
