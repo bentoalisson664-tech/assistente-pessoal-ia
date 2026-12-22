@@ -29,3 +29,7 @@ O GitHub Actions compila o projeto Android e publica o artefato `jarvis-infinix-
 ## Conversa por texto
 
 Na tela inicial, toque em **ABRIR CONVERSA POR TEXTO COM JARVIS** para conversar sem ativar o microfone. A tela reutiliza a cadeia de provedores configurados, as chaves protegidas pelo Android Keystore, o modelo LiteRT-LM instalado (quando disponível), as respostas locais e o histórico recente de conversa. Sem um provedor ou modelo generativo, o modo offline responde apenas a comandos e perguntas locais conhecidos.
+
+## Novos comandos de voz offline
+
+Com a escuta de voz ativa, também é possível dizer: “Jarvis, que dia é hoje”, “Jarvis, quanto tem de bateria”, “Jarvis, qual é meu celular”, “Jarvis, aumentar volume”, “Jarvis, diminuir volume”, “Jarvis, silenciar” e “Jarvis, reativar som”. Os comandos de volume atuam no áudio de mídia e exibem o controle do Android. A disponibilidade depende das permissões e políticas do aparelho.
