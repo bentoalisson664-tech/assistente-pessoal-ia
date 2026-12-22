@@ -69,6 +69,8 @@ class MainActivity : Activity() {
         SecureSecrets.migrate(this, prefs, "mistral_api_key")
         SecureSecrets.migrate(this, prefs, "together_api_key")
         SecureSecrets.migrate(this, prefs, "cerebras_api_key")
+        SecureSecrets.migrate(this, prefs, "claude_api_key")
+        SecureSecrets.migrate(this, prefs, "deepseek_api_key")
         val routerInput = secretField("Chave OpenRouter", SecureSecrets.get(this, "openrouter_api_key"))
         val routerModel = modelField("Modelo OpenRouter", prefs.getString("openrouter_model", "openai/gpt-4.1-mini") ?: "openai/gpt-4.1-mini")
         val geminiInput = secretField("Chave Google Gemini", SecureSecrets.get(this, "gemini_api_key"))
@@ -77,8 +79,10 @@ class MainActivity : Activity() {
         val mistralInput = secretField("Chave Mistral", SecureSecrets.get(this, "mistral_api_key"))
         val togetherInput = secretField("Chave Together AI", SecureSecrets.get(this, "together_api_key"))
         val cerebrasInput = secretField("Chave Cerebras", SecureSecrets.get(this, "cerebras_api_key"))
+        val claudeInput = secretField("Chave Anthropic Claude", SecureSecrets.get(this, "claude_api_key"))
+        val deepseekInput = secretField("Chave DeepSeek", SecureSecrets.get(this, "deepseek_api_key"))
         root.addView(TextView(this).apply { text = "CÉREBROS DE IA — CONFIGURE UM OU MAIS"; setTextColor(0xFF53D8FB.toInt()); textSize = 18f })
-        root.addView(TextView(this).apply { text = "A ordem de tentativa é OpenRouter, Gemini, OpenAI, Groq, Mistral, Together e Cerebras."; setTextColor(0xFFB8C7D9.toInt()) })
+        root.addView(TextView(this).apply { text = "A ordem de tentativa é OpenRouter, Gemini, OpenAI, Groq, Mistral, Together, Cerebras, Claude e DeepSeek."; setTextColor(0xFFB8C7D9.toInt()) })
         root.addView(routerInput); root.addView(routerModel)
         root.addView(geminiInput)
         root.addView(openAiInput)
@@ -86,7 +90,9 @@ class MainActivity : Activity() {
         root.addView(mistralInput)
         root.addView(togetherInput)
         root.addView(cerebrasInput)
-        root.addView(button("SALVAR E CONECTAR OS 7 CÉREBROS") {
+        root.addView(claudeInput)
+        root.addView(deepseekInput)
+        root.addView(button("SALVAR E CONECTAR OS 9 CÉREBROS") {
             val keys = listOf(routerInput.text.toString().trim(), geminiInput.text.toString().trim(),
                 openAiInput.text.toString().trim(), groqInput.text.toString().trim(),
                 mistralInput.text.toString().trim(), togetherInput.text.toString().trim(),
@@ -100,8 +106,10 @@ class MainActivity : Activity() {
                 SecureSecrets.put(this, "mistral_api_key", keys[4])
                 SecureSecrets.put(this, "together_api_key", keys[5])
                 SecureSecrets.put(this, "cerebras_api_key", keys[6])
+                SecureSecrets.put(this, "claude_api_key", keys[7])
+                SecureSecrets.put(this, "deepseek_api_key", keys[8])
                 prefs.edit().putString("openrouter_model", routerModel.text.toString().trim().ifBlank { "openai/gpt-4.1-mini" }).apply()
-                status.text = "Chaves salvas neste aparelho. O JARVIS tentará os provedores configurados em sequência."
+                status.text = "Chaves salvas com criptografia neste aparelho. O JARVIS tentará os provedores configurados em sequência."
             }
         })
         root.addView(button("DEFINIR JARVIS COMO ASSISTENTE DO ANDROID") { requestAssistantRole() })
