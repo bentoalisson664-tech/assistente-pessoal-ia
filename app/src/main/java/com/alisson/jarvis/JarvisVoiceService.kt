@@ -461,10 +461,20 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
         if (ttsReady) {
             engine.setPitch(0.78f)
             engine.setSpeechRate(0.90f)
+            // Prefer Brazilian Portuguese voices, with male-labelled voices first when available.
+            // Offline voices are preferred so the JARVIS voice can work without a network connection.
             val candidates: List<Voice> = engine.voices?.filter {
                 it.locale.language == "pt" && it.locale.country.equals("BR", ignoreCase = true)
             } ?: emptyList()
-            candidates.firstOrNull { it.name.contains("male", ignoreCase = true) }?.let { engine.voice = it }
+            val preferredVoice = candidates.sortedWith(
+                compareBy<Voice> { !it.name.contains("male", ignoreCase = true) }
+                    .thenBy { it.isNetworkConnectionRequired }
+                    .thenByDescending { it.quality }
+                    .thenBy { it.latency }
+            ).firstOrNull()
+            preferredVoice?.let { engine.voice = it }
+            engine.setPitch(0.82f)
+            engine.setSpeechRate(0.92f)
         }
     }
 
