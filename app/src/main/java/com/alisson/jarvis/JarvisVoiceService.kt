@@ -234,8 +234,9 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
         }
         speak("Deixe-me pensar.")
         val savedNotes = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(MEMORY_KEY, "[]").orEmpty()
-        val prompt = JarvisCore.buildPrompt(command, savedNotes)
+        val prompt = JarvisMemory.buildPrompt(this, command, savedNotes)
         GeminiBrain.ask(providers, prompt) { answer ->
+            JarvisMemory.saveTurn(this, command, answer)
             handler.post { if (listening) speak(answer) }
         }
     }
