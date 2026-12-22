@@ -163,6 +163,36 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 val time = SimpleDateFormat("HH:mm", PT_BR).format(Date())
                 speak("Agora são $time.")
             }
+            normalized.contains("que dia") || normalized.contains("qual a data") || normalized.contains("data de hoje") ->
+                speak(OfflineBrain.answer(this, command))
+            normalized.contains("bateria") || normalized.contains("carga do celular") ||
+                normalized.contains("informações do celular") || normalized.contains("informacoes do celular") ||
+                normalized.contains("qual é meu celular") || normalized.contains("modelo do aparelho") ->
+                speak(OfflineBrain.answer(this, command))
+            normalized.contains("aumentar o volume") || normalized == "aumentar volume" || normalized == "volume mais" -> {
+                val audio = getSystemService(android.media.AudioManager::class.java)
+                audio?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                    android.media.AudioManager.ADJUST_RAISE, android.media.AudioManager.FLAG_SHOW_UI)
+                speak("Aumentando o volume de mídia.")
+            }
+            normalized.contains("diminuir o volume") || normalized == "diminuir volume" || normalized == "volume menos" -> {
+                val audio = getSystemService(android.media.AudioManager::class.java)
+                audio?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                    android.media.AudioManager.ADJUST_LOWER, android.media.AudioManager.FLAG_SHOW_UI)
+                speak("Diminuindo o volume de mídia.")
+            }
+            normalized.contains("silenciar") || normalized.contains("mudo") -> {
+                val audio = getSystemService(android.media.AudioManager::class.java)
+                audio?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                    android.media.AudioManager.ADJUST_MUTE, android.media.AudioManager.FLAG_SHOW_UI)
+                speak("Áudio de mídia silenciado.")
+            }
+            normalized.contains("reativar som") || normalized.contains("tirar do mudo") -> {
+                val audio = getSystemService(android.media.AudioManager::class.java)
+                audio?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                    android.media.AudioManager.ADJUST_UNMUTE, android.media.AudioManager.FLAG_SHOW_UI)
+                speak("Áudio de mídia reativado.")
+            }
             normalized.startsWith("lembrar ") || normalized.startsWith("anotar ") -> {
                 val note = command.substringAfter(' ').trim()
                 if (note.isBlank()) speak("O que devo guardar?")
