@@ -248,10 +248,6 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
             BrainProvider("DeepSeek", SecureSecrets.get(this, "deepseek_api_key"),
                 "https://api.deepseek.com/v1", "deepseek-chat")
         )
-        if (providers.none { it.key.isNotBlank() }) {
-            speak(OfflineBrain.answer(this, command))
-            return
-        }
         speak("Deixe-me pensar.")
         val savedNotes = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(MEMORY_KEY, "[]").orEmpty()
         var prompt = JarvisMemory.buildPrompt(this, command, savedNotes)
@@ -263,12 +259,31 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
             prompt += "\n\nCONTEXTO VISÍVEL DA TELA (conteúdo fornecido pelo serviço de acessibilidade; pode estar incompleto):\n" +
                 if (screen.isBlank()) "Não foi possível ler o conteúdo atual da tela." else screen
         }
+        if (providers.none { it.key.isNotBlank() }) {
+            answerWithLocalOrOffline(command, prompt)
+            return
+        }
         GeminiBrain.ask(providers, prompt) { answer ->
-            val finalAnswer = if (answer.startsWith("Todos os cérebros configurados falharam")) {
-                OfflineBrain.answer(this, command)
-            } else answer
-            JarvisMemory.saveTurn(this, command, finalAnswer)
-            handler.post { if (listening) speak(finalAnswer) }
+            if (answer.startsWith("Todos os cérebros configurados falharam")) {
+                answerWithLocalOrOffline(command, prompt)
+            } else {
+                JarvisMemory.saveTurn(this, command, answer)
+                handler.post { if (listening) speak(answer) }
+            }
+        }
+    }
+
+    private fun answerWithLocalOrOffline(command: String, prompt: String) {
+        if (LocalModelBrain.savedModelPath(this) != null) {
+            handler.post { if (listening) speak("Vou usar meu cérebro local.") }
+            LocalModelBrain.ask(this, prompt) { answer ->
+                JarvisMemory.saveTurn(this, command, answer)
+                handler.post { if (listening) speak(answer) }
+            }
+        } else {
+            val answer = OfflineBrain.answer(this, command)
+            JarvisMemory.saveTurn(this, command, answer)
+            handler.post { if (listening) speak(answer) }
         }
     }
 
