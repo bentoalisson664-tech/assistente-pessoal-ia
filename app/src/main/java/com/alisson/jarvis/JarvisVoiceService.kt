@@ -242,7 +242,11 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
             BrainProvider("Together AI", SecureSecrets.get(this, "together_api_key"),
                 "https://api.together.xyz/v1", "meta-llama/Llama-3.3-70B-Instruct-Turbo"),
             BrainProvider("Cerebras", SecureSecrets.get(this, "cerebras_api_key"),
-                "https://api.cerebras.ai/v1", "llama-3.3-70b")
+                "https://api.cerebras.ai/v1", "llama-3.3-70b"),
+            BrainProvider("Claude", SecureSecrets.get(this, "claude_api_key"),
+                "https://api.anthropic.com/v1", "claude-sonnet-4-5-20250929", anthropic = true),
+            BrainProvider("DeepSeek", SecureSecrets.get(this, "deepseek_api_key"),
+                "https://api.deepseek.com/v1", "deepseek-chat")
         )
         if (providers.none { it.key.isNotBlank() }) {
             speak("Meu cérebro ainda não foi conectado. Cadastre ao menos uma chave de IA nas configurações.")
