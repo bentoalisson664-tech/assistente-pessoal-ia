@@ -195,6 +195,22 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
                 openSettingsPanel("android.settings.panel.action.WIFI", "Abrindo os controles de Wi-Fi.")
             normalized.contains("abrir bluetooth") || normalized.contains("configurar bluetooth") ->
                 openSettingsPanel("android.settings.panel.action.BLUETOOTH", "Abrindo os controles de Bluetooth.")
+            normalized.startsWith("toque em ") || normalized.startsWith("clique em ") -> {
+                val target = command.substringAfter(" em ", "").trim()
+                if (JarvisAccessibilityService.clickText(target)) speak("Toquei em $target.")
+                else speak("Não consegui localizar ou tocar em $target. Verifique se a acessibilidade está ativada.")
+            }
+            normalized.startsWith("digite ") || normalized.startsWith("escreva ") -> {
+                val value = command.substringAfter(" ").trim()
+                if (JarvisAccessibilityService.typeText(value)) speak("Texto digitado.")
+                else speak("Não encontrei um campo de texto ativo. Toque primeiro no campo desejado.")
+            }
+            normalized.contains("role para baixo") || normalized.contains("desça a tela") || normalized.contains("rola para baixo") ->
+                if (JarvisAccessibilityService.perform(JarvisAccessibilityService.ACTION_SCROLL_DOWN)) speak("Rolando para baixo.") else speak("Não encontrei uma área rolável.")
+            normalized.contains("role para cima") || normalized.contains("suba a tela") || normalized.contains("rola para cima") ->
+                if (JarvisAccessibilityService.perform(JarvisAccessibilityService.ACTION_SCROLL_UP)) speak("Rolando para cima.") else speak("Não encontrei uma área rolável.")
+            normalized.contains("o que tem na tela") || normalized.contains("descreva a tela") || normalized.contains("leia a tela") ->
+                speak(JarvisAccessibilityService.describeScreen())
             normalized.startsWith("abrir ") -> openAppByName(command.removePrefix("abrir").trim())
             normalized.contains("abrir configurações") -> {
                 speak("Abrindo as configurações.")
