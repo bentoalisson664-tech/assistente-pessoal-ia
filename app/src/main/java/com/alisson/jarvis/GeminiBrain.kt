@@ -94,13 +94,14 @@ object GeminiBrain {
 
     private fun askGemini(provider: BrainProvider, system: String, prompt: String): String {
         val connection = URL(provider.endpoint.trimEnd('/') + "/" + provider.model +
-            ":generateContent?key=" + provider.key).openConnection() as HttpURLConnection
+            ":generateContent").openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15000
             connection.readTimeout = 45000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.setRequestProperty("x-goog-api-key", provider.key)
             val requestParts = JSONArray().put(JSONObject().put("text", system + "\n\nUsuário: " + prompt))
             val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", requestParts)))
                 .put("generationConfig", JSONObject().put("temperature", 0.7).put("maxOutputTokens", 900))
