@@ -1,6 +1,7 @@
 package com.alisson.jarvis
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
@@ -58,12 +59,20 @@ class ChatActivity : Activity() {
             isAllCaps = false
             setOnClickListener { sendMessage() }
         }
+        val clearButton = Button(this).apply {
+            text = "LIMPAR HISTÓRICO DA CONVERSA"
+            isAllCaps = false
+            setOnClickListener { confirmClearConversation() }
+        }
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(input, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
             addView(sendButton, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            addView(clearButton, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
@@ -75,9 +84,21 @@ class ChatActivity : Activity() {
         setContentView(root)
     }
 
+    private fun confirmClearConversation() {
+        AlertDialog.Builder(this)
+            .setTitle("Limpar histórico?")
+            .setMessage("Isso apaga somente as mensagens anteriores da conversa. Suas anotações pessoais e chaves de IA serão mantidas.")
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Limpar") { _, _ ->
+                JarvisMemory.clearConversation(this)
+                transcript.text = "JARVIS: Histórico limpo. Podemos começar uma nova conversa.\n\n"
+            }
+            .show()
+    }
+
     private fun sendMessage() {
         val message = input.text.toString().trim()
-        if (message.isBlank()) return
+        if (message.isBlank() || !sendButton.isEnabled) return
         appendLine("VOCÊ: $message")
         input.setText("")
         sendButton.isEnabled = false
