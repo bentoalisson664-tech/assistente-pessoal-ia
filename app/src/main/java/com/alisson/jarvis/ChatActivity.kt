@@ -36,17 +36,26 @@ class ChatActivity : Activity() {
     private fun buildChat() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF050B16.toInt(), 0xFF0B1B2D.toInt(), 0xFF07111F.toInt())
+            )
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(8), dp(4), dp(16))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xCC101F31.toInt())
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), 0xFF24536A.toInt())
+            }
+            elevation = dp(5).toFloat()
         }
         val mark = TextView(this).apply {
-            text = "✦"
-            textSize = 28f
+            text = "◈"
+            textSize = 34f
             setTextColor(accent)
             setPadding(0, 0, dp(12), 0)
         }
@@ -58,8 +67,8 @@ class ChatActivity : Activity() {
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
         heading.addView(TextView(this).apply {
-            text = "Seu assistente pessoal"
-            textSize = 12f
+            text = "PERSONAL AI • GEMINI CORE"
+            textSize = 10f
             setTextColor(muted)
         })
         header.addView(mark)
@@ -84,6 +93,40 @@ class ChatActivity : Activity() {
         }
         header.addView(settings)
         root.addView(header)
+        val systemLine = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), dp(14), dp(6), dp(10))
+        }
+        val liveDot = TextView(this).apply {
+            text = "●"
+            textSize = 10f
+            setTextColor(0xFF43E6B2.toInt())
+            setPadding(0, 0, dp(7), 0)
+        }
+        systemLine.addView(liveDot)
+        systemLine.addView(TextView(this).apply {
+            text = "SISTEMA JARVIS"
+            textSize = 10f
+            letterSpacing = 0.14f
+            setTextColor(0xFF8FAFC7.toInt())
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        })
+        val spacer = TextView(this).apply { text = " " }
+        systemLine.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
+        systemLine.addView(TextView(this).apply {
+            text = "NÚCLEO GEMINI"
+            textSize = 9f
+            letterSpacing = 0.08f
+            setTextColor(accent)
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0x222EDCF5)
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), 0x664BD9F2)
+            }
+        })
+        root.addView(systemLine)
 
         scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -103,9 +146,9 @@ class ChatActivity : Activity() {
             gravity = Gravity.BOTTOM
             setPadding(dp(8), dp(8), dp(4), dp(4))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(panel)
-                cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), 0xFF26394F.toInt())
+                setColor(0xF2122134.toInt())
+                cornerRadius = dp(25).toFloat()
+                setStroke(dp(1), 0xFF2A718B.toInt())
             }
         }
         input = EditText(this).apply {
@@ -132,9 +175,11 @@ class ChatActivity : Activity() {
             setTextColor(0xFF06121C.toInt())
             isAllCaps = false
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(accent)
+                colors = intArrayOf(0xFF67F0FF.toInt(), 0xFF20B9E0.toInt())
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
                 cornerRadius = dp(18).toFloat()
             }
+            elevation = dp(5).toFloat()
             setPadding(0, 0, 0, 0)
             minWidth = dp(48)
             minHeight = dp(48)
@@ -166,7 +211,7 @@ class ChatActivity : Activity() {
             setPadding(0, dp(10), 0, 0)
             addView(composer)
             addView(TextView(this@ChatActivity).apply {
-                text = "O JARVIS pode cometer erros. Confira informações importantes."
+                text = "J.A.R.V.I.S.  •  INTERFACE DE INTELIGÊNCIA ARTIFICIAL"
                 textSize = 10f
                 gravity = Gravity.CENTER
                 setTextColor(0xFF718399.toInt())
@@ -175,7 +220,7 @@ class ChatActivity : Activity() {
         }
         root.addView(composerWrap)
         setContentView(root)
-        addBubble("Olá! Eu sou o JARVIS. Como posso ajudar você hoje?", false)
+        addBubble("Olá. Sou o J.A.R.V.I.S., seu sistema pessoal de inteligência. Estou pronto para receber suas solicitações.", false)
     }
 
     private fun startVoiceInput() {
@@ -216,11 +261,25 @@ class ChatActivity : Activity() {
             this.text = text
             textSize = 15f
             setTextColor(white)
-            setPadding(dp(15), dp(12), dp(15), dp(12))
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(if (fromUser) userColor else panel)
-                cornerRadius = dp(18).toFloat()
+                if (fromUser) {
+                    colors = intArrayOf(0xFF146184.toInt(), 0xFF123E5D.toInt())
+                    orientation = android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT
+                } else {
+                    setColor(0xE817293D.toInt())
+                    setStroke(dp(1), 0xFF24445C.toInt())
+                }
+                cornerRadii = if (fromUser) floatArrayOf(
+                    dp(20).toFloat(), dp(20).toFloat(), dp(7).toFloat(), dp(7).toFloat(),
+                    dp(20).toFloat(), dp(20).toFloat(), dp(20).toFloat(), dp(20).toFloat()
+                ) else floatArrayOf(
+                    dp(7).toFloat(), dp(7).toFloat(), dp(20).toFloat(), dp(20).toFloat(),
+                    dp(20).toFloat(), dp(20).toFloat(), dp(20).toFloat(), dp(20).toFloat()
+                )
             }
+            elevation = dp(2).toFloat()
+            setLineSpacing(dp(3).toFloat(), 1f)
         }
         line.addView(bubble, LinearLayout.LayoutParams(
             (resources.displayMetrics.widthPixels * 0.82f).toInt(),
