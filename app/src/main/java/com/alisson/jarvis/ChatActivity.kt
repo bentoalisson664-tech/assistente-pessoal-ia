@@ -2,6 +2,7 @@ package com.alisson.jarvis
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
@@ -18,6 +19,7 @@ class ChatActivity : Activity() {
     private lateinit var sendButton: Button
     private lateinit var scroll: ScrollView
     private var thinkingBubble: TextView? = null
+    private val voiceRequestCode = 71
 
     private val bg = 0xFF0B1220.toInt()
     private val panel = 0xFF111D2E.toInt()
@@ -71,6 +73,16 @@ class ChatActivity : Activity() {
             setOnClickListener { confirmClearConversation() }
         }
         header.addView(clear)
+        val settings = TextView(this).apply {
+            text = "⚙"
+            textSize = 22f
+            setTextColor(accent)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), 0, dp(4), 0)
+            contentDescription = "Abrir configurações"
+            setOnClickListener { startActivity(Intent(this@ChatActivity, MainActivity::class.java)) }
+        }
+        header.addView(settings)
         root.addView(header)
 
         scroll = ScrollView(this).apply {
@@ -128,7 +140,26 @@ class ChatActivity : Activity() {
             minHeight = dp(48)
             setOnClickListener { sendMessage() }
         }
+        val voiceButton = Button(this).apply {
+            text = "🎙"
+            textSize = 16f
+            isAllCaps = false
+            setTextColor(accent)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF1A2D42.toInt())
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0xFF2D7188.toInt())
+            }
+            minWidth = dp(46)
+            minHeight = dp(48)
+            setPadding(0, 0, 0, 0)
+            contentDescription = "Ditado por voz"
+            setOnClickListener { startVoiceInput() }
+        }
         composer.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        composer.addView(voiceButton, LinearLayout.LayoutParams(dp(46), dp(48)).apply {
+            rightMargin = dp(6)
+        })
         composer.addView(sendButton)
         val composerWrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -145,6 +176,32 @@ class ChatActivity : Activity() {
         root.addView(composerWrap)
         setContentView(root)
         addBubble("Olá! Eu sou o JARVIS. Como posso ajudar você hoje?", false)
+    }
+
+    private fun startVoiceInput() {
+        val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+            putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Fale com o JARVIS")
+        }
+        try {
+            startActivityForResult(intent, voiceRequestCode)
+        } catch (_: Exception) {
+            addBubble("O reconhecimento de voz não está disponível neste aparelho.", false)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == voiceRequestCode && resultCode == RESULT_OK) {
+            val spoken = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) {
+                input.setText(spoken)
+                input.setSelection(input.text.length)
+            }
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
