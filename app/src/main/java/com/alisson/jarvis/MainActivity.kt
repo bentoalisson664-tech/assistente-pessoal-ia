@@ -95,71 +95,69 @@ class MainActivity : Activity() {
             prefs.edit().putString("personal_profile", personalProfileInput.text.toString().trim().take(4000)).apply()
             status.text = "Seu perfil pessoal foi salvo neste aparelho. O JARVIS usará essas informações nas próximas conversas."
         })
-        fun secretField(hintText: String, saved: String) = EditText(this).apply {
-            hint = hintText
-            setHintTextColor(0xFF9AA9B8.toInt())
-            setTextColor(0xFFFFFFFF.toInt())
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setSingleLine(true)
-            setText(saved)
-        }
-        fun modelField(hintText: String, saved: String) = EditText(this).apply {
-            hint = hintText
-            setHintTextColor(0xFF9AA9B8.toInt())
-            setTextColor(0xFFFFFFFF.toInt())
-            setSingleLine(true)
-            setText(saved)
-        }
-        SecureSecrets.migrate(this, prefs, "openrouter_api_key")
         SecureSecrets.migrate(this, prefs, "gemini_api_key")
-        SecureSecrets.migrate(this, prefs, "openai_api_key")
-        SecureSecrets.migrate(this, prefs, "groq_api_key")
-        SecureSecrets.migrate(this, prefs, "mistral_api_key")
-        SecureSecrets.migrate(this, prefs, "together_api_key")
-        SecureSecrets.migrate(this, prefs, "cerebras_api_key")
-        SecureSecrets.migrate(this, prefs, "claude_api_key")
-        SecureSecrets.migrate(this, prefs, "deepseek_api_key")
-        val routerInput = secretField("Chave OpenRouter", SecureSecrets.get(this, "openrouter_api_key"))
-        val routerModel = modelField("Modelo OpenRouter", prefs.getString("openrouter_model", "openai/gpt-4.1-mini") ?: "openai/gpt-4.1-mini")
-        val geminiInput = secretField("Chave Google Gemini", SecureSecrets.get(this, "gemini_api_key"))
-        val openAiInput = secretField("Chave OpenAI", SecureSecrets.get(this, "openai_api_key"))
-        val groqInput = secretField("Chave Groq", SecureSecrets.get(this, "groq_api_key"))
-        val mistralInput = secretField("Chave Mistral", SecureSecrets.get(this, "mistral_api_key"))
-        val togetherInput = secretField("Chave Together AI", SecureSecrets.get(this, "together_api_key"))
-        val cerebrasInput = secretField("Chave Cerebras", SecureSecrets.get(this, "cerebras_api_key"))
-        val claudeInput = secretField("Chave Anthropic Claude", SecureSecrets.get(this, "claude_api_key"))
-        val deepseekInput = secretField("Chave DeepSeek", SecureSecrets.get(this, "deepseek_api_key"))
-        root.addView(TextView(this).apply { text = "CÉREBROS DE IA — CONFIGURE UM OU MAIS"; setTextColor(0xFF53D8FB.toInt()); textSize = 18f })
-        root.addView(TextView(this).apply { text = "A ordem de tentativa é OpenRouter, Gemini, OpenAI, Groq, Mistral, Together, Cerebras, Claude e DeepSeek."; setTextColor(0xFFB8C7D9.toInt()) })
-        root.addView(routerInput); root.addView(routerModel)
+        root.addView(TextView(this).apply {
+            text = "NÚCLEO DE INTELIGÊNCIA"
+            setTextColor(0xFF53D8FB.toInt())
+            textSize = 20f
+            setPadding(0, 28, 0, 8)
+        })
+        root.addView(TextView(this).apply {
+            text = "PROVEDOR EXCLUSIVO • GOOGLE GEMINI"
+            setTextColor(0xFF8DEBFF.toInt())
+            textSize = 12f
+        })
+        root.addView(TextView(this).apply {
+            text = if (SecureSecrets.get(this@MainActivity, "gemini_api_key").isNotBlank())
+                "● CHAVE PROTEGIDA E SALVA NESTE APARELHO"
+            else "○ GEMINI AINDA NÃO CONFIGURADO"
+            setTextColor(0xFFB8C7D9.toInt())
+            textSize = 13f
+            setPadding(0, 8, 0, 12)
+        })
+        val geminiInput = EditText(this).apply {
+            hint = "Cole uma nova chave Gemini para cadastrar ou substituir"
+            setHintTextColor(0xFF9AA9B8.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(0xFF13243A.toInt())
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
+            setSingleLine(true)
+        }
         root.addView(geminiInput)
-        root.addView(openAiInput)
-        root.addView(groqInput)
-        root.addView(mistralInput)
-        root.addView(togetherInput)
-        root.addView(cerebrasInput)
-        root.addView(claudeInput)
-        root.addView(deepseekInput)
-        root.addView(button("SALVAR E CONECTAR OS 9 CÉREBROS") {
-            val keys = listOf(routerInput.text.toString().trim(), geminiInput.text.toString().trim(),
-                openAiInput.text.toString().trim(), groqInput.text.toString().trim(),
-                mistralInput.text.toString().trim(), togetherInput.text.toString().trim(),
-                cerebrasInput.text.toString().trim(), claudeInput.text.toString().trim(),
-                deepseekInput.text.toString().trim())
-            if (keys.all { it.isBlank() }) status.text = "Adicione ao menos uma chave de IA."
-            else {
-                SecureSecrets.put(this, "openrouter_api_key", keys[0])
-                SecureSecrets.put(this, "gemini_api_key", keys[1])
-                SecureSecrets.put(this, "openai_api_key", keys[2])
-                SecureSecrets.put(this, "groq_api_key", keys[3])
-                SecureSecrets.put(this, "mistral_api_key", keys[4])
-                SecureSecrets.put(this, "together_api_key", keys[5])
-                SecureSecrets.put(this, "cerebras_api_key", keys[6])
-                SecureSecrets.put(this, "claude_api_key", keys[7])
-                SecureSecrets.put(this, "deepseek_api_key", keys[8])
-                prefs.edit().putString("openrouter_model", routerModel.text.toString().trim().ifBlank { "openai/gpt-4.1-mini" }).apply()
-                status.text = "Chaves salvas com criptografia neste aparelho. O JARVIS tentará os provedores configurados em sequência."
+        root.addView(button("SALVAR CHAVE GEMINI • PROTEGIDA") {
+            val newKey = geminiInput.text.toString().trim()
+            if (newKey.isBlank()) {
+                status.text = "Cole a chave Gemini no campo acima. A chave salva não é exibida novamente."
+            } else {
+                SecureSecrets.put(this, "gemini_api_key", newKey)
+                geminiInput.setText("")
+                status.text = "Chave Gemini salva com criptografia no Android Keystore. Ela permanece oculta."
             }
+        })
+        root.addView(button("TESTAR CONEXÃO COM GEMINI") {
+            val key = SecureSecrets.get(this, "gemini_api_key")
+            if (key.isBlank()) {
+                status.text = "Cadastre primeiro sua chave Gemini."
+            } else {
+                status.text = "Testando conexão segura com o Gemini…"
+                GeminiBrain.ask(
+                    listOf(BrainProvider("Gemini", key,
+                        "https://generativelanguage.googleapis.com/v1beta/models",
+                        "gemini-2.5-flash", gemini = true)),
+                    "Responda somente: JARVIS conectado."
+                ) { answer ->
+                    runOnUiThread {
+                        status.text = if (answer.contains("JARVIS conectado", ignoreCase = true))
+                            "CONEXÃO GEMINI ATIVA • O JARVIS está pronto para conversar."
+                        else "Falha na conexão Gemini: $answer"
+                    }
+                }
+            }
+        })
+        root.addView(button("REMOVER CHAVE GEMINI") {
+            SecureSecrets.put(this, "gemini_api_key", "")
+            status.text = "Chave Gemini removida do armazenamento protegido."
         })
         root.addView(button("INSTALAR CÉREBRO GENERATIVO OFFLINE (.LITERTLM)") { chooseLocalModel() })
         root.addView(button("DEFINIR JARVIS COMO ASSISTENTE DO ANDROID") { requestAssistantRole() })
@@ -182,6 +180,19 @@ class MainActivity : Activity() {
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
+        textSize = 13f
+        setTextColor(0xFF071522.toInt())
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(0xFF55DDF5.toInt())
+            cornerRadius = 18f * resources.displayMetrics.density
+        }
+        setPadding(18, 14, 18, 14)
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = (8 * resources.displayMetrics.density).toInt() }
+        layoutParams = params
         setOnClickListener { action() }
     }
 
