@@ -221,14 +221,12 @@ class ChatActivity : Activity() {
         val prompt = JarvisMemory.buildPrompt(this, message, notes)
 
         if (providers.none { it.key.isNotBlank() }) {
-            answerLocally(message, prompt)
+            finishAnswer(message, "Nenhuma chave de IA foi encontrada. Abra as configurações do JARVIS, cole sua chave do Google Gemini e toque em SALVAR E CONECTAR OS 9 CÉREBROS. Depois volte e tente novamente.")
         } else {
             GeminiBrain.ask(providers, prompt) { answer ->
-                if (answer.startsWith("Todos os cérebros configurados falharam")) {
-                    answerLocally(message, prompt)
-                } else {
-                    finishAnswer(message, answer)
-                }
+                // Não esconder falhas de rede/autenticação com uma resposta offline genérica.
+                // Mostrar o erro real ajuda o usuário a corrigir a conexão do provedor.
+                finishAnswer(message, answer)
             }
         }
     }
