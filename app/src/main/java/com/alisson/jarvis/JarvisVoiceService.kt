@@ -333,26 +333,9 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun askGemini(command: String) {
-        val prefs = getSharedPreferences("jarvis_config", MODE_PRIVATE)
         val providers = listOf(
-            BrainProvider("OpenRouter", SecureSecrets.get(this, "openrouter_api_key"),
-                "https://openrouter.ai/api/v1", prefs.getString("openrouter_model", "openai/gpt-4.1-mini").orEmpty()),
             BrainProvider("Gemini", SecureSecrets.get(this, "gemini_api_key"),
-                "https://generativelanguage.googleapis.com/v1beta/models", "gemini-2.5-flash", true),
-            BrainProvider("OpenAI", SecureSecrets.get(this, "openai_api_key"),
-                "https://api.openai.com/v1", "gpt-4.1-mini"),
-            BrainProvider("Groq", SecureSecrets.get(this, "groq_api_key"),
-                "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
-            BrainProvider("Mistral", SecureSecrets.get(this, "mistral_api_key"),
-                "https://api.mistral.ai/v1", "mistral-small-latest"),
-            BrainProvider("Together AI", SecureSecrets.get(this, "together_api_key"),
-                "https://api.together.xyz/v1", "meta-llama/Llama-3.3-70B-Instruct-Turbo"),
-            BrainProvider("Cerebras", SecureSecrets.get(this, "cerebras_api_key"),
-                "https://api.cerebras.ai/v1", "llama-3.3-70b"),
-            BrainProvider("Claude", SecureSecrets.get(this, "claude_api_key"),
-                "https://api.anthropic.com/v1", "claude-sonnet-4-5-20250929", anthropic = true),
-            BrainProvider("DeepSeek", SecureSecrets.get(this, "deepseek_api_key"),
-                "https://api.deepseek.com/v1", "deepseek-chat")
+                "https://generativelanguage.googleapis.com/v1beta/models", "gemini-2.5-flash", gemini = true)
         )
         speak("Deixe-me pensar.")
         val savedNotes = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(MEMORY_KEY, "[]").orEmpty()
@@ -370,7 +353,7 @@ class JarvisVoiceService : Service(), TextToSpeech.OnInitListener {
             return
         }
         GeminiBrain.ask(providers, prompt) { answer ->
-            if (answer.startsWith("Todos os cérebros configurados falharam")) {
+            if (answer.startsWith("Todos os cérebros configurados falharam") || answer.startsWith("Falha") || answer.startsWith("Gemini:")) {
                 answerWithLocalOrOffline(command, prompt)
             } else {
                 JarvisMemory.saveTurn(this, command, answer)
