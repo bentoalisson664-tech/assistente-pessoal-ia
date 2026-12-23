@@ -67,6 +67,34 @@ class MainActivity : Activity() {
             startActivity(Intent(this, ChatActivity::class.java))
         })
         val prefs = getSharedPreferences("jarvis_config", MODE_PRIVATE)
+        root.addView(TextView(this).apply {
+            text = "SUA IA PESSOAL"
+            setTextColor(0xFF53D8FB.toInt())
+            textSize = 20f
+            setPadding(0, 24, 0, 8)
+        })
+        root.addView(TextView(this).apply {
+            text = "Conte ao JARVIS sobre você, suas preferências e objetivos. Esse perfil fica salvo apenas neste aparelho."
+            setTextColor(0xFFB8C7D9.toInt())
+        })
+        val personalProfileInput = EditText(this).apply {
+            hint = "Ex.: meus objetivos, como gosto de conversar, projetos e assuntos importantes..."
+            setHintTextColor(0xFF9AA9B8.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(0xFF13243A.toInt())
+            gravity = Gravity.TOP
+            minLines = 4
+            maxLines = 8
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setText(prefs.getString("personal_profile", "").orEmpty())
+        }
+        root.addView(personalProfileInput, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = (8 * resources.displayMetrics.density).toInt() })
+        root.addView(button("SALVAR MEU PERFIL PESSOAL") {
+            prefs.edit().putString("personal_profile", personalProfileInput.text.toString().trim().take(4000)).apply()
+            status.text = "Seu perfil pessoal foi salvo neste aparelho. O JARVIS usará essas informações nas próximas conversas."
+        })
         fun secretField(hintText: String, saved: String) = EditText(this).apply {
             hint = hintText
             setHintTextColor(0xFF9AA9B8.toInt())
